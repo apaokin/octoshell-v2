@@ -1,0 +1,13 @@
+[Unit]
+Description=Boot marker for ssh-sessions-report
+After=local-fs.target
+RequiresMountsFor=/var/log/ssh-sessions
+Before=ssh.service sshd.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/install -d -m 0700 -o root -g root /var/log/ssh-sessions
+ExecStart=/bin/sh -c 'umask 077; printf "\n" >> /var/log/ssh-sessions/events.log; echo "$(date --iso-8601=seconds) ssh-sessions-boot - boot $(cat /proc/sys/kernel/random/boot_id)" >> /var/log/ssh-sessions/events.log; sync'
+
+[Install]
+WantedBy=multi-user.target

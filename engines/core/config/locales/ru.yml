@@ -3,6 +3,7 @@ ru:
   admin_submenu:
     analytics: Аналитика
     cluster_stats: Статистика кластеров
+    ssh_sessions: SSH-сессии
   activerecord:
     aasm:
       core/access:
@@ -113,6 +114,9 @@ ru:
         host: Хост
         name: Наименование
         port: Порт SSH
+        ssh_sessions_enabled: Логирование SSH-сессий
+        ssh_sessions_sync_error: Ошибка синхронизации SSH-сессий
+        ssh_sessions_synced_at: Синхронизировано
         state: Статус
       core/partition:
         default: По умолчанию
@@ -121,6 +125,17 @@ ru:
         max_submitted_jobs: Макс. ожидающих заданий
         max_running_jobs: Макс. работающих заданий
         resource_control_weight: Вес для сортировки в контролях ресурсов 
+
+      core/ssh_session:
+        auth_method: Метод аутентификации
+        client_ip: IP клиента
+        client_port: Порт клиента
+        cluster: Кластер
+        ended_at: Завершена
+        reason: Причина
+        started_at: Начата
+        status: Статус
+        username: Логин
 
       core/cluster_log:
         cluster: Кластер
@@ -357,6 +372,7 @@ ru:
       core/quota_kind: Вид квоты на ресурсы
       core/request: Запрос на доступ к кластеру
       core/research_area: Область науки
+      core/ssh_session: SSH-сессия
       core/surety: Поручительство
   admin:
     notices:
@@ -811,6 +827,84 @@ ru:
           pub_key_help_html: Pub key help html
           quotas_info: Информация о квотах
           show_logs: Показать логи
+          show_ssh_sessions: SSH-сессии
+          import_ssh_sessions: Импортировать сейчас
+          ssh_sessions: Логирование SSH-сессий
+          ssh_sessions_sync_error: Ошибка синхронизации
+      ssh_sessions:
+        index:
+          title: SSH-сессии
+          reasons_details: О причинах закрытия сессий
+          records_count: "Найдено записей: %{count}"
+          filters:
+            cluster: Кластер
+            username: Логин
+            status: Статус
+            project: Проект
+            select_cluster: Выберите кластер
+            all_statuses: Все статусы
+            all_projects: Все проекты
+          select_cluster: Выберите кластер, чтобы увидеть SSH-сессии
+          select_cluster_option: Выберите кластер
+          started_after: Начата после
+          started_before: Начата до
+          duration: Длительность, с
+          empty: SSH-сессий пока нет
+          statuses:
+            open: Открыта
+            closed: Закрыта
+            timeout: Таймаут
+            reboot: Перезагрузка
+            ambiguous: Неоднозначно
+            stale: Устарела
+          reasons:
+            disconnect: Отключение
+            connection-closed: Соединение закрыто
+            connection-reset: Соединение сброшено
+            received-disconnect: Получен disconnect
+            session-close: Закрытие сессии
+            timeout: Таймаут
+            reboot: Перезагрузка
+            none: Нет
+            ambiguous: Неоднозначно
+        reasons:
+          title: Причины закрытия SSH-сессий
+          intro: "Краткая расшифровка значений колонки «Причина» и соответствующих статусов."
+          back: К списку SSH-сессий
+          columns:
+            reason: Причина
+            code: Код
+            status: Статус
+            description: Когда возникает
+            example: Пример события в логе
+          details:
+            disconnect:
+              description: "sshd зафиксировал отключение: «Disconnected from user …» или «Disconnected from IP port …». Обычно штатный выход или разрыв соединения."
+              example: "Disconnected from user andrey 10.0.2.2 port 34340"
+            connection-closed:
+              description: "Соединение закрыто sshd: «Connection closed by …». События [preauth] не импортируются."
+              example: "Connection closed by authenticating user andrey 10.0.2.2 port 34340"
+            connection-reset:
+              description: "TCP-соединение сброшено: «Connection reset by …»."
+              example: "Connection reset by 10.0.2.2 port 34340"
+            received-disconnect:
+              description: "Клиент прислал SSH-сообщение disconnect: «Received disconnect from …»."
+              example: "Received disconnect from 10.0.2.2 port 34340:11: disconnected by user"
+            session-close:
+              description: "PAM закрыл сессию: «session closed for user …». Используется, если не было предшествующего timeout."
+              example: "pam_unix(sshd:session): session closed for user andrey"
+            timeout:
+              description: "sshd не получил ответ на keepalive: «Timeout, client not responding». Требует ClientAliveInterval; статус timeout."
+              example: "Timeout, client not responding."
+            reboot:
+              description: "Узел перезагрузился или аварийно завершил работу; boot-marker закрыл оставшиеся открытые сессии."
+              example: "2026-12-21T18:26:16+03:00 ssh-sessions-boot - boot <uuid>"
+            none:
+              description: "Сессия ещё открыта: закрывающего события в логе не было."
+              example: "—"
+            ambiguous:
+              description: "У пользователя было несколько открытых сессий, а close-событие пришло без pid; нельзя однозначно определить, какую сессию закрыли."
+              example: "warning: ambiguous session close for user andrey pid 1234: 2 open sessions"
       countries:
         destroy:
           org_exist: Нельзя удалить страну,если в ней есть организации
@@ -1626,6 +1720,8 @@ ru:
       (должна быть UTF-8)
     cluster_created: Кластер создан
     cluster_updated: Кластер обновлён
+    ssh_sessions_import_started: Импорт SSH-сессий запущен
+    ssh_sessions_import_disabled: Логирование SSH-сессий выключено для этого кластера
     duplicated_invite: Этот пользователь уже был приглашён.
     no_file_selected: Вы забыли приложить CSV-файл
     organization_created: Организация создана

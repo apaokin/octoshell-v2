@@ -58,11 +58,23 @@ module Core
       redirect_to admin_clusters_path
     end
 
+    def import_ssh_sessions
+      @cluster = Cluster.find(params[:id])
+
+      if @cluster.ssh_sessions_enabled?
+        Core::ImportSshSessionsWorker.perform_async(@cluster.id)
+        redirect_to [:admin, @cluster], notice: t('flash.ssh_sessions_import_started')
+      else
+        redirect_to [:admin, @cluster], alert: t('flash.ssh_sessions_import_disabled')
+      end
+    end
+
     private
 
     def cluster_params
       params.require(:cluster).permit(:name, :host, :port, :admin_login,
                                       :available_for_work, :description,
+                                      :ssh_sessions_enabled,
                                       *Core::Cluster.locale_columns(:name),
                                       partitions_attributes: %i[id _destroy resource_control_weight
                                                                 name resources max_submitted_jobs max_running_jobs

@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    echo "usage: $0 --json --changed-since <ISO8601> [--scan-since <ISO8601>]" >&2
+    exit 64
+}
+
+valid_ts() {
+    case "$1" in
+        ''|*[!0-9TtZz:.+-]*) return 1 ;;
+        *) return 0 ;;
+    esac
+}
+
+[ "$#" -ge 3 ] || usage
+[ "$1" = "--json" ] || usage
+[ "$2" = "--changed-since" ] || usage
+valid_ts "$3" || usage
+changed_since=$3
+shift 3
+
+scan_since=""
+if [ "$#" -gt 0 ]; then
+    [ "$#" -eq 2 ] || usage
+    [ "$1" = "--scan-since" ] || usage
+    valid_ts "$2" || usage
+    scan_since=$2
+fi
+
+set -- /usr/octo/private/ssh-sessions-report.py \
+    --log /var/log/ssh-sessions/events.log \
+    --json \
+    --changed-since "$changed_since"
+
+if [ -n "$scan_since" ]; then
+    set -- "$@" --scan-since "$scan_since"
+fi
+
+exec "$@"

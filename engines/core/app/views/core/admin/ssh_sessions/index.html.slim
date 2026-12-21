@@ -1,0 +1,62 @@
+div class="page-header"
+  h1 = t(".title")
+
+- if @cluster_filter_missing
+  p class="alert alert-info" = t(".select_cluster")
+
+p class="mb-3"
+  = link_to t(".reasons_details"), admin_ssh_session_reasons_path
+
+= bootstrap_form_for @search, url: admin_ssh_sessions_path, method: :get, layout: :horizontal do |f|
+  = f.collection_select :cluster_id_eq, Core::Cluster.order(:id), :id, :name,
+                        { include_blank: t(".filters.select_cluster"),
+                          label: t(".filters.cluster") }
+  = f.text_field :username_cont, label: t(".filters.username")
+  = f.form_group :project_id, label: { text: t(".filters.project") } do
+    = select_tag :project_id,
+                 options_for_select(Core::Project.order(:title).pluck(:title, :id), @project_id),
+                 include_blank: t(".filters.all_projects"), class: "form-control"
+  = f.select :status_eq,
+             Core::SshSession::STATUSES.map { |status| [t(".statuses.#{status}", default: status), status] },
+             { include_blank: t(".filters.all_statuses"), label: t(".filters.status") }
+  - options = common_datepicker_options
+  div class="col-md-6"
+    = f.text_field :started_at_gteq, options.merge(label: t(".started_after"))
+  div class="col-md-6"
+    = f.text_field :started_at_lteq, options.merge(label: t(".started_before"))
+  = f.form_group do
+    = f.submit t("actions.find"), class: "btn btn-primary"
+
+- unless @cluster_filter_missing
+  p class="text-muted" = t(".records_count", count: @sessions.total_count)
+  = safe_paginate @sessions
+  - if @sessions.any?
+    table class="table table-striped"
+      thead
+        tr
+          th = Core::SshSession.human_attribute_name(:cluster)
+          th = Core::SshSession.human_attribute_name(:username)
+          th = Core::SshSession.human_attribute_name(:client_ip)
+          th = Core::SshSession.human_attribute_name(:client_port)
+          th = Core::SshSession.human_attribute_name(:auth_method)
+          th = Core::SshSession.human_attribute_name(:started_at)
+          th = Core::SshSession.human_attribute_name(:ended_at)
+          th = t(".duration")
+          th = Core::SshSession.human_attribute_name(:status)
+          th = Core::SshSession.human_attribute_name(:reason)
+      tbody
+        - @sessions.each do |session|
+          tr
+            td = session.cluster.name
+            td = session.username
+            td = session.client_ip
+            td = session.client_port
+            td = session.auth_method.presence || t("none")
+            td = session.started_at
+            td = session.ended_at || t("none")
+            td = session.duration_seconds || t("none")
+            td = t(".statuses.#{session.status}", default: session.status)
+            td = t(".reasons.#{session.reason}", default: session.reason)
+  - else
+    p = t(".empty")
+  = safe_paginate @sessions

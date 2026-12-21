@@ -1,0 +1,28 @@
+div class="page-header"
+  h1 = t(".title")
+
+p = t(".intro")
+
+= link_to t(".back"), admin_ssh_sessions_path, class: "btn btn-default btn-sm"
+
+table class="table table-striped"
+  thead
+    tr
+      th = t(".columns.reason")
+      th = t(".columns.code")
+      th = t(".columns.status")
+      th = t(".columns.description")
+      th = t(".columns.example")
+  tbody
+    - Core::SshSession::REASONS.each do |reason|
+      - status = Core::SshSession::REASON_STATUSES[reason]
+      tr
+        td = t("core.admin.ssh_sessions.index.reasons.#{reason}")
+        td
+          code = reason
+        td = t("core.admin.ssh_sessions.index.statuses.#{status}")
+        td = t(".details.#{reason}.description")
+        td
+          code = t(".details.#{reason}.example")
+
+= link_to t(".back"), admin_ssh_sessions_path, class: "btn btn-default btn-sm"

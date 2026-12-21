@@ -109,6 +109,9 @@ en:
         host: Host
         name: Name
         port: SSH port
+        ssh_sessions_enabled: SSH session logging
+        ssh_sessions_sync_error: SSH session sync error
+        ssh_sessions_synced_at: Synced at
         state: Status
       core/cluster_log:
         cluster: Cluster
@@ -181,6 +184,16 @@ en:
         name: Name
       core/partition:
         default: Default
+      core/ssh_session:
+        auth_method: Authentication method
+        client_ip: Client IP
+        client_port: Client port
+        cluster: Cluster
+        ended_at: Ended at
+        reason: Reason
+        started_at: Started at
+        status: Status
+        username: Login
       core/project:
         allowed_members: Project members with clusters access
         card: Project card
@@ -317,6 +330,7 @@ en:
       core/quota_kind: quota kind for resources
       core/request: Request for accessing the cluster
       core/research_area: Research area
+      core/ssh_session: SSH session
       core/surety: Surety
   admin:
     notices:
@@ -396,6 +410,84 @@ en:
           pub_key_help_html: Pub key help html
           quotas_info: Resources quota
           show_logs: Show logs
+          show_ssh_sessions: SSH sessions
+          import_ssh_sessions: Import now
+          ssh_sessions: SSH session logging
+          ssh_sessions_sync_error: Sync error
+      ssh_sessions:
+        index:
+          title: SSH sessions
+          reasons_details: About session close reasons
+          records_count: "Records found: %{count}"
+          filters:
+            cluster: Cluster
+            username: Login
+            status: Status
+            project: Project
+            select_cluster: Select a cluster
+            all_statuses: All statuses
+            all_projects: All projects
+          select_cluster: Select a cluster to see SSH sessions
+          select_cluster_option: Select a cluster
+          started_after: Started after
+          started_before: Started before
+          duration: Duration, s
+          empty: No SSH sessions yet
+          statuses:
+            open: Open
+            closed: Closed
+            timeout: Timeout
+            reboot: Reboot
+            ambiguous: Ambiguous
+            stale: Stale
+          reasons:
+            disconnect: Disconnect
+            connection-closed: Connection closed
+            connection-reset: Connection reset
+            received-disconnect: Received disconnect
+            session-close: Session close
+            timeout: Timeout
+            reboot: Reboot
+            none: None
+            ambiguous: Ambiguous
+        reasons:
+          title: SSH session close reasons
+          intro: "Short explanation of the Reason column values and their statuses."
+          back: Back to SSH sessions
+          columns:
+            reason: Reason
+            code: Code
+            status: Status
+            description: When it happens
+            example: Example log event
+          details:
+            disconnect:
+              description: "sshd logged a disconnect: 'Disconnected from user ...' or 'Disconnected from IP port ...'. Usually a normal logout or TCP close."
+              example: "Disconnected from user andrey 10.0.2.2 port 34340"
+            connection-closed:
+              description: "sshd logged 'Connection closed by ...'. [preauth] events are not imported."
+              example: "Connection closed by authenticating user andrey 10.0.2.2 port 34340"
+            connection-reset:
+              description: "TCP connection reset: 'Connection reset by ...'."
+              example: "Connection reset by 10.0.2.2 port 34340"
+            received-disconnect:
+              description: "Client sent an SSH disconnect message: 'Received disconnect from ...'."
+              example: "Received disconnect from 10.0.2.2 port 34340:11: disconnected by user"
+            session-close:
+              description: "PAM closed the session: 'session closed for user ...'. Used when no timeout was logged before."
+              example: "pam_unix(sshd:session): session closed for user andrey"
+            timeout:
+              description: "sshd received no keepalive reply: 'Timeout, client not responding'. Requires ClientAliveInterval; status timeout."
+              example: "Timeout, client not responding."
+            reboot:
+              description: "Node rebooted or crashed; the boot marker closed sessions that were still open."
+              example: "2026-12-21T18:26:16+03:00 ssh-sessions-boot - boot <uuid>"
+            none:
+              description: "Session is still open; no close event was logged."
+              example: "—"
+            ambiguous:
+              description: "The user had several open sessions and a close event arrived without a pid; the session could not be matched unambiguously."
+              example: "warning: ambiguous session close for user andrey pid 1234: 2 open sessions"
       countries:
         destroy:
           org_exist: You ca not delete country with an existing organization in it
@@ -1114,6 +1206,8 @@ en:
       must be UTF-8)
     cluster_created: The cluster has been created
     cluster_updated: The cluster has been updated
+    ssh_sessions_import_started: SSH session import started
+    ssh_sessions_import_disabled: SSH session logging is disabled for this cluster
     duplicated_invite: This user is already invited.
     no_file_selected: You forgot to attach a CSV-file
     organization_created: The organization has been created

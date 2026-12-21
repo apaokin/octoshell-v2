@@ -110,7 +110,11 @@ Core::Engine.routes.draw do
 
     resources :quota_kinds, except: :show
 
-    resources :clusters
+    resources :clusters do
+      post :import_ssh_sessions, on: :member
+    end
+    resources :ssh_sessions, only: :index
+    get 'ssh_sessions/reasons', to: 'ssh_sessions#reasons', as: :ssh_session_reasons
     resources :cluster_logs, only: :index
 
     resources :users, only: :index do

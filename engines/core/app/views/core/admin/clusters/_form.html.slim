@@ -7,6 +7,8 @@ div class="row"
     = f.number_field :port, min: 1, max: 65_535
     = f.form_group do
       = f.check_box :available_for_work
+    = f.form_group do
+      = f.check_box :ssh_sessions_enabled
     = f.text_field :admin_login
     = f.text_field :description
     br

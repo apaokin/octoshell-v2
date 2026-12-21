@@ -17,7 +17,7 @@ module Core
     add_controller_ability(:manage, :organizations, 'admin/organizations', 'admin/organization_kinds')
     add_ability(:manage, :clusters, 'superadmins')
     add_controller_ability(:manage, :clusters, 'admin/clusters', 'admin/cluster_logs', 'admin/quota_kinds',
-                           'admin/cluster_stats')
+                           'admin/cluster_stats', 'admin/ssh_sessions')
     add_ability(:manage, :geography, 'superadmins')
     add_controller_ability(:manage, :geography, 'admin/cities', 'admin/countries')
     add_ability(:manage, :notices, 'superadmins')
@@ -88,6 +88,9 @@ module Core
                         'core/admin/organizations')
 
         add_item_if_may('clusters', t('admin_submenu.clusters'), core.admin_clusters_path, 'core/admin/clusters')
+
+        add_item_if_may('ssh_sessions', t('admin_submenu.ssh_sessions'), core.admin_ssh_sessions_path,
+                        'core/admin/ssh_sessions')
 
         add_item_if_may('cluster_logs', t('admin_submenu.cluster_logs'), core.admin_cluster_logs_path,
                         'core/admin/cluster_logs')

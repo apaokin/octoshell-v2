@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_02_193841) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_09_215057) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -379,6 +379,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_02_193841) do
     t.boolean "available_for_work", default: true
     t.string "name_en"
     t.integer "port", default: 22, null: false
+    t.boolean "ssh_sessions_enabled", default: false, null: false
+    t.datetime "ssh_sessions_synced_at"
+    t.text "ssh_sessions_sync_error"
     t.index ["private_key"], name: "index_core_clusters_on_private_key", unique: true
     t.index ["public_key"], name: "index_core_clusters_on_public_key", unique: true
   end
@@ -808,6 +811,26 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_02_193841) do
     t.bigint "cluster_id", null: false
     t.datetime "captured_at", null: false
     t.index ["cluster_id"], name: "index_core_snapshots_on_cluster_id"
+  end
+
+  create_table "core_ssh_sessions", force: :cascade do |t|
+    t.bigint "cluster_id", null: false
+    t.string "username", null: false
+    t.string "client_ip", null: false
+    t.integer "client_port", null: false
+    t.string "auth_method"
+    t.datetime "started_at", null: false
+    t.datetime "ended_at"
+    t.string "status", null: false
+    t.string "reason", null: false
+    t.integer "accepted_pid"
+    t.integer "session_pid"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cluster_id", "started_at"], name: "index_core_ssh_sessions_on_cluster_id_and_started_at"
+    t.index ["cluster_id", "status"], name: "index_core_ssh_sessions_on_cluster_id_and_status"
+    t.index ["cluster_id", "username", "client_ip", "client_port", "started_at"], name: "index_core_ssh_sessions_identity", unique: true
+    t.index ["cluster_id"], name: "index_core_ssh_sessions_on_cluster_id"
   end
 
   create_table "core_sureties", id: :serial, force: :cascade do |t|
@@ -1592,6 +1615,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_02_193841) do
   add_foreign_key "core_nodes", "core_clusters", column: "cluster_id"
   add_foreign_key "core_resource_users", "core_members", column: "member_id"
   add_foreign_key "core_snapshots", "core_clusters", column: "cluster_id"
+  add_foreign_key "core_ssh_sessions", "core_clusters", column: "cluster_id"
   add_foreign_key "core_tags", "core_tag_groups", column: "group_id"
   add_foreign_key "support_field_values", "support_topics_fields", column: "topics_field_id"
 end

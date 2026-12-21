@@ -37,4 +37,25 @@ p = t(".pub_key_help_html", admin_login: @cluster.admin_login)
 pre
   code = @cluster.public_key
 
+legend = t(".ssh_sessions")
+table class="table table-striped"
+  tr
+    th = Core::Cluster.human_attribute_name(:ssh_sessions_enabled)
+    th = Core::Cluster.human_attribute_name(:ssh_sessions_synced_at)
+    th = t(".ssh_sessions_sync_error")
+  tr
+    td class="text-center"
+      - if @cluster.ssh_sessions_enabled
+        i class="fa fa-check"
+      - else
+        i class="fa fa-times"
+    td = @cluster.ssh_sessions_synced_at || t("none")
+    td class="text-danger" = @cluster.ssh_sessions_sync_error
+
+p
+  = link_to t(".show_ssh_sessions"), admin_ssh_sessions_path(q: { cluster_id_eq: @cluster.id })
+- if @cluster.ssh_sessions_enabled?
+  = button_to t(".import_ssh_sessions"), import_ssh_sessions_admin_cluster_path(@cluster),
+              method: :post, class: "btn btn-primary btn-sm"
+
 = link_to t(".show_logs"), admin_cluster_logs_path(q: {cluster_id_eq: @cluster.id})

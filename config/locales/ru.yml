@@ -288,6 +288,7 @@ ru:
       html: Заявки <span class="badge info">%{count}</span>
     research_areas: Области науки
     sessions: Перерегистрации
+    ssh_sessions: SSH-сессии
     sidekiq: Мониторинг очередей выполнения задач
     statistics: Статистика
     support: Поддержка

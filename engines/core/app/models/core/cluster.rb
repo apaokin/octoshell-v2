@@ -12,6 +12,9 @@
 #  port               :integer          default(22), not null
 #  private_key        :text
 #  public_key         :text
+#  ssh_sessions_enabled    :boolean          default(FALSE), not null
+#  ssh_sessions_synced_at  :datetime
+#  ssh_sessions_sync_error :text
 #  created_at         :datetime
 #  updated_at         :datetime
 #
@@ -36,6 +39,8 @@ module Core
     accepts_nested_attributes_for :partitions, allow_destroy: true
 
     has_many :logs, class_name: 'ClusterLog', inverse_of: :cluster, dependent: :destroy
+
+    has_many :ssh_sessions, class_name: 'Core::SshSession', inverse_of: :cluster, dependent: :destroy
 
     has_many :quotas, class_name: 'ClusterQuota', inverse_of: :cluster, dependent: :destroy
 

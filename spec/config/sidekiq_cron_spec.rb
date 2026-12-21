@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'main_spec_helper'
 
 RSpec.describe 'sidekiq cron schedule' do

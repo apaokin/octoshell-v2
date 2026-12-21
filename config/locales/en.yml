@@ -515,6 +515,7 @@ en:
       html: Requests <span class="badge info">%{count}</span>
     research_areas: Research areas
     sessions: Reregistrations
+    ssh_sessions: SSH sessions
     sidekiq: Monitoring task queues
     statistics: Statistics
     support: Support
