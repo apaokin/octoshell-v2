@@ -1,4 +1,7 @@
-- if value && value.value.present?
+- if field.cards?
+  = render "sessions/user_survey_fields/cards_field", field: field, value: nil, error: "",
+           form: nil, user_survey: local_assigns[:user_survey], items: local_assigns[:items] || [], preview: true
+- elsif value && value.value.present?
   blockquote
     = render "sessions/user_survey_fields/show_#{field.kind}_field", field: field, value: value
 - else

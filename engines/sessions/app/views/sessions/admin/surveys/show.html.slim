@@ -7,30 +7,87 @@ div class="page-header"
       = t(".for_all_users")
 
 h4 = link_to t(".back_to_session"), [:admin, @survey.session]
+div style="margin-bottom: 15px;"
+  = link_to t(".try_survey"), try_admin_survey_path(@survey), class: "btn btn-primary"
 
 - if @survey.session.pending?
   div class="well btn-toolbar"
-    = link_to t(".new_field"), [:new, :admin, @survey, :survey_field], class: "btn btn-default"
-    = link_to t(".edit_name"), [:edit, :admin, @survey.session,@survey], class: "btn btn-info"
+    = link_to t(".new_section"), new_admin_survey_survey_section_path(@survey), class: "btn btn-default"
+    = link_to t(".new_field"), new_admin_survey_survey_field_path(@survey), class: "btn btn-default"
+    = link_to t(".edit_name"), [:edit, :admin, @survey.session, @survey], class: "btn btn-info"
+    = button_to t(".add_publication_block"), create_publication_block_admin_survey_path(@survey),
+                method: :post, class: "btn btn-success", form_class: "d-inline"
     = link_to t(".delete_survey"), [:admin, @survey], method: :delete, class: "btn btn-danger"
 
-- fields = @survey.fields.sorted
-- if fields.any?
-  - fields.each do |field|
-    div style="margin-bottom: 40px;"
+h3 = t(".sections")
+- if @sections.any?
+  ul class="tree list-unstyled"
+    - @sections.each do |section|
+      = render "sessions/admin/surveys/section_node", section: section, survey: @survey
+- else
+  p class="text-muted" = t(".no_sections")
+
+h3 = t(".fields")
+- root_fields = @root_fields.to_a
+- if root_fields.any?
+  - root_fields.each do |field|
+    div class="admin-field-node" style="margin-bottom: 25px; border-left: 3px solid #ddd; padding-left: 12px;"
       h4
         = field.name
         - if field.required?
           abbr title=t('.compulsive') *
-        |
         small title=t('.weight') (#{field.weight})
-      div class="control-group"
-        = render field
+        |  
+        span class="label label-default" = field.kind
+        - if field.code.present?
+          |  
+          span class="label label-info" = field.code
+        - if field.section
+          |  
+          span class="label label-primary" = field.section.name
+      - if field.cards?
+        - children = field.children.ordered
+        ul
+          - children.each do |child|
+            li
+              strong = child.name
+              |  [#{child.kind}#{child.code.present? ? ", #{child.code}" : ""}]
+              - if child.required?
+                |  *
+              - if child.semi_required?
+                |  (~)
+              |  
+              = link_to t("actions.edit"), edit_admin_survey_survey_field_path(@survey, child)
+              |  /
+              = link_to t("actions.delete"), admin_survey_survey_field_path(@survey, child), class: "text-danger",
+                        data: { confirm: t("actions.confirm") }, method: :delete
+              |  /
+              = link_to t(".move_up"), move_admin_survey_survey_field_path(@survey, child, direction: "up"), method: :patch
+              |  /
+              = link_to t(".move_down"), move_admin_survey_survey_field_path(@survey, child, direction: "down"), method: :patch
+        = link_to t(".add_child_field"), new_admin_survey_survey_field_path(@survey, parent_id: field.id), class: "btn btn-default btn-sm"
+        |  
+        = link_to t(".add_ranking_field"), new_admin_survey_survey_field_path(@survey, parent_id: field.id, kind: "ranking"), class: "btn btn-default btn-sm"
+        |  
+        = link_to t(".add_link_field"), new_admin_survey_survey_field_path(@survey, parent_id: field.id, kind: "link"), class: "btn btn-default btn-sm"
       p
         small
           em
             = link_to t("actions.edit"), [:edit, :admin, @survey, field]
             |  /
-            = link_to t("actions.delete"), [:admin, @survey, field], class: "text-danger", data: { confirm: t("actions.confirm")}, method: :delete
+            = link_to t("actions.delete"), [:admin, @survey, field], class: "text-danger",
+                      data: { confirm: t("actions.confirm") }, method: :delete
+            |  /
+            = link_to t(".move_up"), move_admin_survey_survey_field_path(@survey, field, direction: "up"), method: :patch
+            |  /
+            = link_to t(".move_down"), move_admin_survey_survey_field_path(@survey, field, direction: "down"), method: :patch
 - else
   p = t(".no_fields")
+
+h3 = t(".preview")
+div class="row survey-layout"
+  div class="col-md-3"
+    = render "sessions/user_surveys/sidebar", sections: @sections
+  div class="col-md-9"
+    = render "sessions/user_surveys/sections_form", form: nil, survey: nil,
+             sections: @sections, root_fields: root_fields, preview: true

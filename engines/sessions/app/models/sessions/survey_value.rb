@@ -1,4 +1,5 @@
-# encoding: utf-8
+# frozen_string_literal: true
+
 # == Schema Information
 #
 # Table name: sessions_survey_values
@@ -22,7 +23,7 @@
 module Sessions
   class SurveyValue < ApplicationRecord
     belongs_to :user_survey
-    belongs_to :field, class_name: "Sessions::SurveyField", foreign_key: :survey_field_id
+    belongs_to :field, class_name: 'Sessions::SurveyField', foreign_key: :survey_field_id
     belongs_to :reference, polymorphic: true
 
     delegate :user, to: :user_survey
@@ -32,11 +33,13 @@ module Sessions
     with_options on: :update do |opt|
       opt.validate :presence_validator, if: :has_presence_validator?
       opt.validates :value, inclusion: { in: proc(&:allowed_values) },
-        if: :has_inclusion_validator?
-      opt.validate :values_matcher, if: proc { |v| v.multiple_values? && v.field.strict_collection?  }
+                            if: :has_inclusion_validator?
+      opt.validate :values_matcher, if: proc { |v|
+        v.multiple_values? && v.field.strict_collection? && !v.field.allow_custom?
+      }
       opt.validate :regexp_matcher, if: :has_regexp_validator?
       opt.validates :value, numericality: { greater_than_or_equal_to: 0 },
-        if: :number_field?
+                            if: :number_field?
       opt.validate :number_scientometric_validator, if: :number_scientometric_field?
     end
 
@@ -48,9 +51,9 @@ module Sessions
 
     def update_value(value)
       self.value = value
-      if field.kind == "aselect"
+      if field.kind == 'aselect'
         method = field.strict_collection? ? :find_for_survey! : :find_for_survey
-        if record = field.entity_class.send(method, value)
+        if (record = field.entity_class.send(method, value))
           self.reference = record
         end
       end
@@ -58,7 +61,13 @@ module Sessions
     end
 
     def allowed_values
-      field.localized_collection_values
+      if field.options.any?
+        field.options.flat_map do |option|
+          [option.code, option.read_attribute(:name_ru), option.read_attribute(:name_en)]
+        end.compact.uniq
+      else
+        field.localized_collection_values
+      end
     end
 
     def has_presence_validator?
@@ -66,7 +75,7 @@ module Sessions
     end
 
     def has_inclusion_validator?
-      field.strict_collection? && field.kind.in?(%w(radio select))
+      field.strict_collection? && !field.allow_custom? && field.kind.in?(%w[radio select])
     end
 
     def has_regexp_validator?
@@ -74,28 +83,37 @@ module Sessions
     end
 
     def multiple_values?
-      field.kind.in? %w(mselect uselect aselect)
+      field.kind.in? %w[mselect uselect aselect]
     end
 
     def values_matcher
+      return if field.allow_custom?
+
       flag = if multiple_values?
-               value.all? do |v|
-                 v.in? allowed_values
-               end
+               value.all? { |v| option_allowed?(v) }
              else
-               value.in? allowed_values
+               option_allowed?(value)
              end
-      flag || errors.add("Ответ на вопрос «#{field.name}»", "Непредусмотренное значение")
+      flag || errors.add("Ответ на вопрос «#{field.name}»", 'Непредусмотренное значение')
+    end
+
+    def option_allowed?(candidate)
+      return true if candidate.blank?
+      return true if field.option_for_answer(candidate).present?
+
+      allowed_values.include?(candidate)
     end
 
     def regexp_matcher
       rexp = Regexp.new(field.regexp)
       if multiple_values?
         value.each do |v|
-          v.match(rexp) || errors.add("Ответ на вопрос «#{field.name}»", "Не соблюдён формат (см. подсказку к вопросу с правильным форматом)")
+          v.match(rexp) || errors.add("Ответ на вопрос «#{field.name}»",
+                                      'Не соблюдён формат (см. подсказку к вопросу с правильным форматом)')
         end
       else
-        value.match(rexp) || errors.add("Ответ на вопрос «#{field.name}»", "Не соблюдён формат (см. подсказку к вопросу с правильным форматом)")
+        value.match(rexp) || errors.add("Ответ на вопрос «#{field.name}»",
+                                        'Не соблюдён формат (см. подсказку к вопросу с правильным форматом)')
       end
     end
 
@@ -104,17 +122,20 @@ module Sessions
     end
 
     def number_scientometric_field?
-      field.kind == "scientometrics"
+      field.kind == 'scientometrics'
     end
 
     def number_scientometric_validator
       Array(value).all? do |v|
         v.to_i >= 0
-      end || errors.add("Ответ на вопрос «#{field.name}»", "Должно быть больше или равное нулю")
+      end || errors.add("Ответ на вопрос «#{field.name}»", 'Должно быть больше или равное нулю')
     end
 
     def presence_validator
-      errors.add(:base, "Не заполнен ответ на обязательный для заполнения вопрос: «#{field.name}»") unless value.present?
+      return if value.present?
+
+      errors.add(:base,
+                 "Не заполнен ответ на обязательный для заполнения вопрос: «#{field.name}»")
     end
   end
 end

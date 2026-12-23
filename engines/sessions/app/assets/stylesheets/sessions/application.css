@@ -29,3 +29,133 @@
 .goog-tooltip {
   z-index: 10000;
 }
+
+.survey-sidebar {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 20px;
+  align-self: flex-start;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  background: #f8f9fa;
+  border: 1px solid #e3e6ea;
+  border-radius: 4px;
+  padding: 12px;
+  z-index: 100;
+}
+
+.survey-sidebar .nav-link {
+  padding: 4px 8px;
+  color: #333;
+}
+
+.survey-sidebar .nested-section-nav {
+  margin-left: 12px;
+  font-size: 90%;
+}
+
+.card-fields.card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.card-fields.card-grid > .card-field.wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 767px) {
+  .card-fields.card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.conditional-field.condition-inactive {
+  display: none;
+}
+
+.required-star,
+.conditional-star {
+  color: #d9534f;
+  font-weight: 700;
+  margin-left: 3px;
+}
+
+.btn-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.btn-toolbar > .btn,
+.btn-toolbar > .btn-group,
+.btn-toolbar > a.btn,
+.btn-toolbar > form {
+  margin: 0;
+}
+
+.form-actions .btn,
+.form-actions .btn-link {
+  margin-right: 8px;
+  margin-bottom: 8px;
+}
+
+.survey-field h4 {
+  margin-bottom: 10px;
+}
+
+.card-item {
+  border: 1px solid #e3e6ea;
+  border-radius: 4px;
+  padding: 12px;
+  margin-bottom: 16px;
+  background: #fff;
+}
+
+.card-item-title {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 16px;
+  color: #333;
+}
+
+.card-fields.card-grid {
+  margin-bottom: 10px;
+}
+
+.bibtex-inline,
+.bibtex-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  margin-bottom: 8px;
+}
+
+.bibtex-inline textarea,
+.bibtex-import textarea {
+  flex: 1 1 320px;
+  min-width: 220px;
+}
+
+.bibtex-inline .btn,
+.bibtex-import .btn,
+.card-item .remove-card {
+  margin-left: 0;
+}
+
+.admin-field-node a,
+.admin-section-node a {
+  margin-right: 6px;
+}
+
+.survey-sidebar .nav-link {
+  margin-bottom: 2px;
+}
+
+.survey-sidebar a {
+  display: block;
+  padding: 3px 6px;
+}

@@ -1,11 +1,10 @@
-- value=[] if value.to_s==''
-div class="row" data-max-values="#{field.max_values}"
-  div class="form-group"
-    div class="col-xs-8"
-      - if error.present?
-        div class="alert alert-danger"
-          = error
-      - (field.max_values || 7).times do |i|
-        - custom_value = (value - field.localized_collection_values).keep_if(&:present?)
-        - custom_value = custom_value.empty? ? nil : custom_value[i]
-        = text_field_tag "fields[#{field.id}][]", custom_value, placeholder: t('.msg_input_value'), class: "form-control"
+- values = Array(value).reject(&:blank?)
+- values = [""] if values.empty?
+div class="custom-values" data-input-name="fields[#{field.id}][]"
+  - if error.present?
+    div class="alert alert-danger" = error
+  - values.each do |custom_value|
+    div class="custom-value-row"
+      = text_field_tag "fields[#{field.id}][]", custom_value, placeholder: t('.msg_input_value'), class: "form-control"
+  button type="button" class="btn btn-default btn-sm add-custom-value"
+    = t('sessions.user_survey_fields.card_child_field.add_value')

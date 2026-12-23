@@ -1,0 +1,32 @@
+div class="card-field #{'wide' if child.wide?}"
+  label
+    = child.name
+    - if child.required?
+      span class="required-star" title=t("sessions.user_surveys.section_field_child.required") *
+    - if child.semi_required?
+      small class="text-muted" = " (#{t('sessions.user_surveys.section_field_child.semi_required')})"
+  - value_record = local_assigns[:value_record]
+  - value = value_record&.value
+  - case child.kind
+  - when "file"
+    - attachment = value_record&.attachment
+    - if attachment&.file&.present?
+      = link_to (attachment.original_filename.presence || attachment.file.filename), attachment.file.url, target: "_blank"
+    - else
+      span class="text-muted" —
+  - when "ranking"
+    - position = value_record&.ranking_position
+    = position ? (position.respond_to?(:name) ? position.name : child.option_label_for_answer(position)) : (value ? child.option_label_for_answer(value) : "—")
+  - when "select", "radio", "mselect"
+    - values = Array(value)
+    = values.reject(&:blank?).map { |v| child.option_label_for_answer(v) }.join(", ").presence || "—"
+  - when "link"
+    - if value.present?
+      = link_to value, value, target: "_blank"
+    - else
+      span class="text-muted" —
+  - else
+    - if value.is_a?(Array)
+      = value.reject(&:blank?).join(", ").presence || "—"
+    - else
+      = value.presence || "—"

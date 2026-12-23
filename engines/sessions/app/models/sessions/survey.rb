@@ -1,4 +1,5 @@
-# encoding: utf-8
+# frozen_string_literal: true
+
 # == Schema Information
 #
 # Table name: sessions_surveys
@@ -25,27 +26,36 @@
 
 module Sessions
   class Survey < ApplicationRecord
-
-    
-
     translates :name
 
     belongs_to :session
-    belongs_to :kind, class_name: "Sessions::SurveyKind", foreign_key: :kind_id
+    belongs_to :kind, class_name: 'Sessions::SurveyKind', foreign_key: :kind_id, optional: true
 
-    has_many :fields, class_name: "Sessions::SurveyField"
+    has_many :fields, class_name: 'Sessions::SurveyField', dependent: :destroy
+    has_many :sections, class_name: 'Sessions::SurveySection', dependent: :destroy
     has_many :user_surveys
     validates_translated :name, presence: true
 
     def to_s
-      kind.name
+      kind&.name || name
     end
 
     def personal?
       !only_for_project_owners
     end
 
-    def template_survey_id
+    def template_survey_id; end
+
+    def root_fields
+      fields.roots.ordered
+    end
+
+    def root_sections
+      sections.where(parent_id: nil).ordered
+    end
+
+    def fields_without_section
+      root_fields.where(section_id: nil)
     end
   end
 end

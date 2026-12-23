@@ -1,0 +1,7 @@
+- if error.present?
+  div class="alert alert-danger" = error
+select class="form-control select2-custom" name="fields[#{field.id}]"
+  option value="" = t('sessions.user_survey_fields.card_child_field.choose')
+  - positions = field.active_options
+  - positions.each do |position|
+    option value="#{position.id}" selected=(value.to_s == position.id.to_s) = position.name

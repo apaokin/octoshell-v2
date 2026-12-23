@@ -1,6 +1,18 @@
 - if error.present?
   div class="alert alert-danger"
     = error
-select class="form-control" name="fields[#{field.id}]"
-  - field.localized_collection_values.each do |value|
-    option selected="#{value}" = value
+- option_items = field.localized_option_items
+- current = value.to_s
+- matched = option_items.any? { |item| item[:value].to_s == current || item[:label].to_s == current }
+- custom_value = current.present? && !matched
+select class="form-control allow-custom-select #{'select2-custom' if field.allow_custom?}" name="fields[#{field.id}]"
+  option value="" = t('sessions.user_survey_fields.card_child_field.choose')
+  - option_items.each do |item|
+    - is_selected = item[:value].to_s == current || item[:label].to_s == current
+    option value="#{item[:value]}" selected=is_selected = item[:label]
+  - if field.allow_custom?
+    option value="__custom__" selected=custom_value = t('sessions.user_survey_fields.card_child_field.other')
+- if field.allow_custom?
+  = text_field_tag "fields[#{field.id}]", (custom_value ? value : ""), class: "form-control allow-custom-input",
+                   placeholder: t('sessions.user_survey_fields.card_child_field.custom_value'),
+                   disabled: !custom_value

@@ -1,0 +1,9 @@
+= bootstrap_nested_form_for [:admin, @survey, @survey_section], layout: :horizontal do |f|
+  - Sessions::SurveySection.locale_columns(:name, :description).each do |column|
+    = f.text_field column
+  = f.text_field :code
+  = f.number_field :position
+  - parent_options = @survey.sections.where.not(id: @survey_section.id).map { |s| [s.name, s.id] }
+  = f.select :parent_id, parent_options, { include_blank: true }
+  = f.form_group do
+    = f.submit t("actions.save")

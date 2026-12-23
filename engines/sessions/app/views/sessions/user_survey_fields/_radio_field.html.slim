@@ -1,9 +1,23 @@
+- if error.present?
+  div class="alert alert-danger"
+    = error
+- option_items = field.localized_option_items
+- current = value.to_s
+- matched = option_items.any? { |item| item[:value].to_s == current || item[:label].to_s == current }
 div class="form-group"
-  - field.localized_collection_values.each do |var|
+  - option_items.each do |item|
     div class="radio"
       label
-        - if var == value
-          input type="radio" name="fields[#{field.id}]" value="#{var}" checked="checked"
-        - else
-          input type="radio" name="fields[#{field.id}]" value="#{var}"
-        = var
+        = radio_button_tag "fields[#{field.id}]", item[:value],
+                           (item[:value].to_s == current || item[:label].to_s == current),
+                           class: "allow-custom-radio"
+        = item[:label]
+  - if field.allow_custom?
+    div class="radio"
+      label
+        = radio_button_tag "fields[#{field.id}]", "__custom__", current.present? && !matched,
+                           class: "allow-custom-radio"
+        |  #{t('sessions.user_survey_fields.card_child_field.other')}
+    = text_field_tag "fields[#{field.id}]", (matched ? "" : value), class: "form-control allow-custom-input",
+                     placeholder: t('sessions.user_survey_fields.card_child_field.custom_value'),
+                     disabled: matched || current.blank?

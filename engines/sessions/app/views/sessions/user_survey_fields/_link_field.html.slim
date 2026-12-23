@@ -1,0 +1,3 @@
+- if error.present?
+  div class="alert alert-danger" = error
+= text_field_tag "fields[#{field.id}]", value, class: "form-control", placeholder: field.url_prefix

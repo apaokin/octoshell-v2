@@ -1,31 +1,24 @@
-- value=[] if value.to_s==''
-- print  field.inspect 
-div class="row" data-max-values="#{field.max_values}"
+- values = Array(value).reject(&:blank?)
+- option_items = field.localized_option_items
+- option_values = option_items.map { |item| item[:value].to_s } + option_items.map { |item| item[:label].to_s }
+div class="row" data-max-values="#{field.max_values.to_i}"
   div class="form-group"
-    - if field.localized_collection_values.size < 10
-      div class="col-xs-8"
-        - field.localized_collection_values.each do |var|
-          div class="checkbox"
-            label
-              = check_box "fields[#{field.id}]", '', { checked: value && value.include?(var) }, var, ""
-              = var
-        - unless field.strict_collection?
-          - custom_value = ((value || []) - field.localized_collection_values).keep_if(&:present?)
-          - custom_value = custom_value.empty? ? nil : custom_value.first
-          div class="custom-answer"
-            = text_field_tag "fields[#{field.id}][]", custom_value, placeholder: t('.user_value')
-    - else
-      - size, i = field.localized_collection_values.size, 0
-      - field.localized_collection_values.in_groups(3, false).each do |collection|
-        div class="col-xs-3"
-          - collection.each do |var|
-            - i = i + 1
-            div class="checkbox"
-              label
-                = check_box "fields[#{field.id}]", '', { checked: value && value.include?(var) }, var, ""
-                = var
-            - if !field.strict_collection? && size == i
-              - custom_value = (value || [] - field.localized_collection_values).keep_if(&:present?)
-              - custom_value = custom_value.empty? ? nil : custom_value.first
-              div class="custom-answer"
-                = text_field_tag "fields[#{field.id}][]", custom_value, placeholder: t('.user_value')
+    - if error.present?
+      div class="alert alert-danger" = error
+    = hidden_field_tag "fields[#{field.id}][]", ""
+    div class="col-xs-8"
+      - option_items.each do |item|
+        - checked = values.include?(item[:value].to_s) || values.include?(item[:label].to_s)
+        div class="checkbox"
+          label
+            = check_box "fields[#{field.id}]", '', { checked: checked }, item[:value], ""
+            = item[:label]
+      - if field.allow_custom? || !field.strict_collection?
+        - custom_values = values.reject { |v| option_values.include?(v) }
+        - custom_values = [""] if custom_values.empty?
+        div class="custom-values" data-input-name="fields[#{field.id}][]"
+          - custom_values.each do |custom_value|
+            div class="custom-value-row"
+              = text_field_tag "fields[#{field.id}][]", custom_value, placeholder: t('.user_value'), class: "form-control"
+          button type="button" class="btn btn-default btn-sm add-custom-value"
+            = t('sessions.user_survey_fields.card_child_field.add_value')

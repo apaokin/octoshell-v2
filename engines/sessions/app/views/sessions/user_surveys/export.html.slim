@@ -1,0 +1,19 @@
+h1 = @us
+
+table class="table"
+  tr
+    th = t("sessions.admin.user_surveys.show.created")
+    td = l @us.created_at, format: :long
+  tr
+    th = t("sessions.admin.user_surveys.show.updated")
+    td = l @us.updated_at, format: :long
+  tr
+    th = t("sessions.admin.user_surveys.show.author")
+    td = @us.user
+
+- @us.survey.root_fields.includes(:options, children: [:options]).each do |field|
+  div style="margin-bottom: 20px;"
+    h5 = field.name
+    - value = @us.values.find_by_survey_field_id(field.id)
+    - items = @us.items_for(field)
+    = render "sessions/user_survey_fields/show_field", field: field, value: value, items: items, user_survey: @us

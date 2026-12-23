@@ -1,15 +1,42 @@
-= bootstrap_form_for [:admin, @survey, @survey_field], layout: :horizontal do |f|
-  -Sessions::SurveyField.locale_columns(:name,:hint).each do |column|
+= bootstrap_nested_form_for [:admin, @survey, @survey_field], layout: :horizontal do |f|
+  - Sessions::SurveyField.locale_columns(:name, :hint).each do |column|
     = f.text_field column
   = f.select :kind, Sessions::SurveyField::KINDS_COLLECTION
-  = f.text_area :collection, rows: 5, help: t(".collection_help",locales: I18n.available_locales.join('|'))
-  = f.form_group
-    = f.check_box :strict_collection, help: t(".strict_collection_help")
+  = f.text_field :code, help: t(".code_help")
+  = f.text_area :collection, rows: 5, help: t(".collection_help", locales: I18n.available_locales.join('|'))
   = f.text_field :regexp, help: t(".regexp_help")
   = f.text_field :max_values, help: t(".max_values_help")
-  = f.form_group
-    = f.check_box :required
+  = f.number_field :position
   = f.number_field :weight, help: t(".weight_help")
+  = f.select :section_id, @survey.sections.ordered.map { |s| [s.name, s.id] }, { include_blank: true }
+  = f.select :parent_id, @survey.fields.where(kind: "cards").map { |s| [s.name, s.id] }, { include_blank: true }
+  = f.text_field :url_prefix, help: t(".url_prefix_help")
+  = f.form_group do
+    = f.check_box :wide, help: t(".wide_help")
+  = f.form_group do
+    = f.check_box :required
+  = f.form_group do
+    = f.check_box :semi_required
+  = f.form_group do
+    = f.check_box :conditional_required_flag, help: t(".conditional_required_help")
+  = f.text_area :condition_json, rows: 2, help: t(".condition_help")
+  = f.text_area :required_when_json, rows: 2, help: t(".required_when_help")
+  = f.form_group do
+    = f.check_box :strict_collection, help: t(".strict_collection_help")
+  = f.form_group do
+    = f.check_box :allow_custom, help: t(".allow_custom_help")
+
+  h4 = t(".options")
+  p class="help-block" = t(".ranking_options_help")
+  = f.fields_for :options do |ff|
+    div class="option-row"
+      = ff.text_field :name_ru, label: t(".option_name_ru")
+      = ff.text_field :name_en, label: t(".option_name_en")
+      = ff.text_field :code, label: t(".option_code")
+      = ff.number_field :position
+      = ff.check_box :active
+      = ff.check_box :_destroy, label: t("actions.delete")
+  = f.link_to_add t(".add_option"), :options, class: "btn btn-default btn-sm"
 
   = f.form_group do
     = f.submit t("actions.save")

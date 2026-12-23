@@ -1,0 +1,22 @@
+- children = section.children.ordered.to_a
+- fields = @root_fields.select { |field| field.section_id == section.id }
+li class="admin-section-node"
+  div
+    strong = section.name
+    - if section.code.present?
+      |  [#{section.code}]
+    |  
+    = link_to t("actions.edit"), edit_admin_survey_survey_section_path(survey, section)
+    |  /
+    = link_to t("actions.delete"), admin_survey_survey_section_path(survey, section), class: "text-danger",
+              data: { confirm: t("actions.confirm") }, method: :delete
+    |  /
+    = link_to t("sessions.admin.surveys.show.new_section"), new_admin_survey_survey_section_path(survey, parent_id: section.id)
+  - if fields.any?
+    ul
+      - fields.each do |field|
+        li = "#{field.name} (#{field.kind})"
+  - if children.any?
+    ul class="nested"
+      - children.each do |child|
+        = render "sessions/admin/surveys/section_node", section: child, survey: survey

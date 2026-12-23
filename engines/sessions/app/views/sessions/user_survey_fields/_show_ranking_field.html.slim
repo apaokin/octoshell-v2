@@ -1,0 +1,2 @@
+- position = value&.reference
+p = position.respond_to?(:name) ? position.name : (value&.value.presence || "—")

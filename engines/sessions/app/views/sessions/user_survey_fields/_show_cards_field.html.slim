@@ -1,0 +1,11 @@
+- if items.present?
+  - items.each_with_index do |item, index|
+    div class="card-item card-item-readonly"
+      h5 = "#{t('.item')} #{index + 1}"
+      - if item.citation.present?
+        p class="card-citation" = item.citation
+      - field.children.ordered.includes(:options).each do |child|
+        - value_record = item.values.detect { |v| v.survey_field_id == child.id }
+        = render "sessions/user_survey_fields/card_child_show", child: child, value_record: value_record
+- else
+  p class="text-muted" = t('.msg_no_data')

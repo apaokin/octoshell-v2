@@ -1,0 +1,25 @@
+div class="page-header"
+  h1 = "#{t('.title')}: #{@survey.name}"
+
+div class="alert alert-info" = t('.notice')
+
+div class="btn-toolbar" style="margin-bottom: 15px;"
+  = link_to t('.back_to_survey'), [:admin, @survey], class: 'btn btn-default'
+
+div class="row survey-layout"
+  div class="col-md-3"
+    = render 'sessions/user_surveys/sidebar', sections: @sections
+  div class="col-md-9"
+    = bootstrap_form_for @trial_survey, url: try_submit_admin_survey_path(@survey),
+                         html: { multipart: true, id: 'survey-form',
+                                 data: { semi_required_confirm: t('sessions.user_surveys.show.semi_required_confirm') } } do |form|
+      - if @trial_survey.errors.any?
+        div class="alert alert-danger"
+          - @trial_survey.errors.full_messages.each do |message|
+            p = message
+      = render 'sessions/user_surveys/sections_form', form: form, survey: @trial_survey,
+               sections: @sections, root_fields: @root_fields, preview: false,
+               bibtex_preview_url: @bibtex_preview_url
+      div class="form-actions btn-toolbar"
+        = form.submit t('.check_answers'), class: 'btn btn-primary'
+        = link_to t('.back_to_survey'), [:admin, @survey], class: 'btn btn-default'

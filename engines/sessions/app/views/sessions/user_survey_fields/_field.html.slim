@@ -1,3 +1,6 @@
-= render "sessions/user_survey_fields/#{field.kind}_field", { form: form, field: field, error: error, value: value }
-- if field.hint?
-  span class="help-block" = field.hint
+- if local_assigns[:preview]
+  = render "sessions/user_survey_fields/show_field", field: field, value: value, item: local_assigns[:item], items: local_assigns[:items], user_survey: local_assigns[:user_survey]
+- else
+  = render "sessions/user_survey_fields/#{field.kind}_field", { form: form, field: field, error: error, value: value,
+             user_survey: local_assigns[:user_survey], items: local_assigns[:items], preview: false,
+             bibtex_preview_url: local_assigns[:bibtex_preview_url] }

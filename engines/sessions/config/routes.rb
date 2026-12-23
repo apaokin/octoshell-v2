@@ -10,6 +10,9 @@ Sessions::Engine.routes.draw do
   resources :user_surveys, path: :surveys, only: %i[index show edit update] do
     put :accept
     patch :submit
+    member do
+      post :bibtex_preview
+    end
   end
 
   namespace :admin do
@@ -47,7 +50,18 @@ Sessions::Engine.routes.draw do
     get '/stats/:stat_id/detail' => 'stats#detail', as: :stat_detail
 
     resources :surveys, except: %i[edit update index] do
-      resources :survey_fields, except: :index, path: :fields
+      resources :survey_fields, except: :index, path: :fields do
+        patch :move, on: :member
+      end
+      resources :survey_sections, except: :index do
+        patch :move, on: :member
+      end
+      member do
+        get :try
+        post :try, action: :try_submit, as: :try_submit
+        post :bibtex_preview
+      end
+      post :create_publication_block, on: :member
     end
 
     resources :user_surveys, only: :show

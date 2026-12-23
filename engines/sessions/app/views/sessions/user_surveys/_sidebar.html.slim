@@ -1,0 +1,8 @@
+nav class="survey-sidebar"
+  - if sections.any?
+    h5 = t(".title")
+    ul class="nav nav-pills flex-column"
+      - sections.each do |section|
+        = render "sessions/user_surveys/sidebar_section", section: section
+  - else
+    p class="text-muted" = t(".no_sections")

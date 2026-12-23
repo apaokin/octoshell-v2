@@ -1,0 +1,39 @@
+- if local_assigns[:sample]
+  div class="card-item card-sample text-muted"
+    div class="card-fields card-grid"
+      - card.children.ordered.includes(:options).each do |child|
+        = render "sessions/user_survey_fields/card_child_show", child: child, value_record: nil
+- else
+  div class="card-item" data-card-index=index
+    - if card.field_setting('card_title').present?
+      h5 class="card-item-title" = "#{card.field_setting('card_title')} #{index.is_a?(Integer) ? index + 1 : ''}".strip
+    - if item&.persisted?
+      = hidden_field_tag "fields[#{card.id}][items][#{index}][id]", item.id
+    - if card.bibtex_import?
+      = hidden_field_tag "fields[#{card.id}][items][#{index}][raw_bibtex]", item&.raw_bibtex.to_s, class: "card-raw-bibtex"
+    - if item&.citation.present?
+      p class="card-citation" = item.citation
+    div class="card-fields card-grid"
+      - card.children.ordered.includes(:options).each do |child|
+        - value_record = item&.values&.detect { |v| v.survey_field_id == child.id }
+        - if preview
+          = render "sessions/user_survey_fields/card_child_show", child: child, value_record: value_record
+        - else
+          = render "sessions/user_survey_fields/card_child_field", card: card, child: child,
+                   index: index, value_record: value_record, preview: false
+    - unless preview
+      - if card.bibtex_import?
+        div class="bibtex-inline"
+          label class="help-block" = t("sessions.user_survey_fields.bibtex_import.item_file_label")
+          = file_field_tag "bibtex_file_item", class: "bibtex-file", accept: ".bib,.bibtex,text/plain"
+          = text_area_tag "bibtex_text_item", "", class: "bibtex-text form-control", rows: 1,
+                          placeholder: t("sessions.user_survey_fields.bibtex_import.placeholder")
+          = button_tag t("sessions.user_survey_fields.bibtex_import.import_single"), type: "button",
+                       class: "btn btn-default btn-sm bibtex-import-btn", data: { scope: "item" }
+          span class="bibtex-status"
+      button type="button" class="btn btn-link text-danger remove-card"
+        = t("sessions.user_survey_fields.cards_field.remove_card")
+      - if item&.persisted?
+        = label_tag "fields_#{card.id}_items_#{index}__destroy" do
+          = check_box_tag "fields[#{card.id}][items][#{index}][_destroy]", "1", false, id: "fields_#{card.id}_items_#{index}__destroy"
+          |  #{t("sessions.user_survey_fields.cards_field.remove_item")}

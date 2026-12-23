@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_09_215057) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_23_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -1291,6 +1291,30 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_09_215057) do
     t.index ["session_id"], name: "index_sessions_stats_on_session_id"
   end
 
+  create_table "sessions_survey_attachments", force: :cascade do |t|
+    t.integer "survey_item_value_id", null: false
+    t.string "file"
+    t.string "original_filename"
+    t.string "content_type"
+    t.integer "file_size"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["survey_item_value_id"], name: "index_sessions_survey_attachments_on_item_value"
+  end
+
+  create_table "sessions_survey_field_options", force: :cascade do |t|
+    t.integer "survey_field_id", null: false
+    t.string "code"
+    t.string "name_ru"
+    t.string "name_en"
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["survey_field_id", "code"], name: "index_sessions_survey_field_options_on_field_and_code", unique: true, where: "(code IS NOT NULL)"
+    t.index ["survey_field_id"], name: "index_sessions_survey_field_options_on_survey_field_id"
+  end
+
   create_table "sessions_survey_fields", id: :serial, force: :cascade do |t|
     t.integer "survey_id"
     t.string "kind", limit: 255
@@ -1306,11 +1330,62 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_09_215057) do
     t.string "regexp", limit: 255
     t.string "hint_en"
     t.string "name_en"
+    t.integer "parent_id"
+    t.integer "section_id"
+    t.integer "position", default: 0, null: false
+    t.string "code"
+    t.boolean "semi_required", default: false, null: false
+    t.boolean "allow_custom", default: false, null: false
+    t.string "url_prefix"
+    t.jsonb "settings", default: {}, null: false
+    t.boolean "wide", default: false, null: false
+    t.index ["parent_id"], name: "index_sessions_survey_fields_on_parent_id"
+    t.index ["section_id"], name: "index_sessions_survey_fields_on_section_id"
+    t.index ["survey_id", "parent_id", "code"], name: "index_sessions_survey_fields_on_survey_parent_code", unique: true, where: "(code IS NOT NULL)"
     t.index ["survey_id"], name: "index_sessions_survey_fields_on_survey_id"
+  end
+
+  create_table "sessions_survey_item_values", force: :cascade do |t|
+    t.integer "survey_item_id", null: false
+    t.integer "survey_field_id", null: false
+    t.text "value"
+    t.string "reference_type"
+    t.integer "reference_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["reference_type", "reference_id"], name: "index_sessions_survey_item_values_on_reference"
+    t.index ["survey_item_id", "survey_field_id"], name: "index_sessions_survey_item_values_on_item_and_field", unique: true
+  end
+
+  create_table "sessions_survey_items", force: :cascade do |t|
+    t.integer "user_survey_id", null: false
+    t.integer "survey_field_id", null: false
+    t.integer "position", default: 0, null: false
+    t.text "citation"
+    t.text "raw_bibtex"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_survey_id", "survey_field_id"], name: "index_sessions_survey_items_on_user_survey_and_field"
   end
 
   create_table "sessions_survey_kinds", id: :serial, force: :cascade do |t|
     t.string "name", limit: 255
+  end
+
+  create_table "sessions_survey_sections", force: :cascade do |t|
+    t.integer "survey_id", null: false
+    t.integer "parent_id"
+    t.integer "position", default: 0, null: false
+    t.string "code"
+    t.string "name_ru"
+    t.string "name_en"
+    t.text "description_ru"
+    t.text "description_en"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["parent_id"], name: "index_sessions_survey_sections_on_parent_id"
+    t.index ["survey_id", "code"], name: "index_sessions_survey_sections_on_survey_id_and_code", unique: true, where: "(code IS NOT NULL)"
+    t.index ["survey_id"], name: "index_sessions_survey_sections_on_survey_id"
   end
 
   create_table "sessions_survey_values", id: :serial, force: :cascade do |t|

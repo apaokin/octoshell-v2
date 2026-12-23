@@ -1,0 +1,33 @@
+- if field.field_setting('card_notice').present? && !preview
+  p class="help-block" = field.field_setting('card_notice')
+- bibtex_url = local_assigns[:bibtex_preview_url]
+- bibtex_url ||= bibtex_preview_user_survey_path(user_survey) if user_survey && !user_survey.new_record?
+div class="survey-cards" id="survey-cards-#{field.id}" data-field-id=field.id data-max-values="#{field.max_values.to_i}" data-bibtex-url=bibtex_url data-msg-no-entries=t("sessions.user_survey_fields.bibtex_import.no_entries") data-msg-choose-entry=t("sessions.user_survey_fields.bibtex_import.choose_entry") data-msg-too-many=t("sessions.user_survey_fields.bibtex_import.too_many_entries", count: field.max_values.to_i) data-msg-parse-error=t("sessions.user_survey_fields.bibtex_import.parse_error")
+  - if preview
+    - items = items.presence || []
+    - if items.empty?
+      = render "sessions/user_survey_fields/card_item", card: field, item: nil, index: 0, preview: true, sample: true
+    - else
+      - items.each_with_index do |item, index|
+        = render "sessions/user_survey_fields/card_item", card: field, item: item, index: index, preview: true
+    button type="button" class="btn btn-default" disabled="disabled"
+      = t("sessions.user_survey_fields.cards_field.add_card")
+  - else
+    = hidden_field_tag "fields[#{field.id}][present]", "1"
+    - if user_survey && field.bibtex_import?
+      div class="bibtex-import bibtex-block-import"
+        = label_tag do
+          = t("sessions.user_survey_fields.bibtex_import.block_title")
+        br
+        = file_field_tag "bibtex_file_#{field.id}", class: "bibtex-file", accept: ".bib,.bibtex,text/plain"
+        = text_area_tag "bibtex_text_#{field.id}", "", class: "bibtex-text form-control", rows: 2,
+                        placeholder: t("sessions.user_survey_fields.bibtex_import.placeholder")
+        = button_tag t("sessions.user_survey_fields.bibtex_import.import"), type: "button",
+                     class: "btn btn-default btn-sm bibtex-import-btn", data: { scope: "block" }
+    div class="cards-items"
+      - (items || []).each_with_index do |item, index|
+        = render "sessions/user_survey_fields/card_item", card: field, item: item, index: index, preview: false
+    button type="button" class="btn btn-default add-card" data-cards="survey-cards-#{field.id}" data-template="card-template-#{field.id}"
+      = t("sessions.user_survey_fields.cards_field.add_card")
+    template id="card-template-#{field.id}"
+      = render "sessions/user_survey_fields/card_item", card: field, item: nil, index: "__INDEX__", preview: false

@@ -1,0 +1,27 @@
+section class="survey-section" id="survey-section-#{section.id}"
+  h3 = section.name
+  - if section.description.present?
+    p class="text-muted" = section.description
+  - fields = root_fields.select { |field| field.section_id == section.id }
+  - fields.each do |field|
+    - value = survey&.value_for(field)
+    - items = survey ? survey.items_for(field) : []
+    div class="survey-field #{'conditional-field condition-inactive' if field.condition.present? && !preview}" style="margin-bottom: 40px;" data-semi-required="#{field.semi_required?}" data-field-code=field.code data-condition=field.condition.to_json data-conditional-required="#{field.conditional_required?}"
+      h4
+        - if field.required?
+          span class="required-star" title=t('.required') *
+        |  #{field.name}
+      - if field.semi_required?
+        small class="text-muted" = "(#{t('.semi_required')})"
+      - if preview
+        = render "sessions/user_survey_fields/show_field", field: field, value: value,
+                 item: nil, items: items, user_survey: survey
+      - else
+        div class="control-group #{(value && value.errors.any?) ? "error" : ""}"
+          = render "sessions/user_survey_fields/field",
+                   form: form, field: field, error: (value ? value.errors.full_messages.to_sentence : ''),
+                   value: (value ? value.value : ''), user_survey: survey, items: items, preview: false,
+                   bibtex_preview_url: local_assigns[:bibtex_preview_url]
+  - section.children.ordered.each do |child|
+    = render "sessions/user_surveys/section_field_child", section: child, form: form, survey: survey,
+             root_fields: root_fields, preview: preview, bibtex_preview_url: local_assigns[:bibtex_preview_url]

@@ -1,4 +1,5 @@
-# encoding: utf-8
+# frozen_string_literal: true
+
 # == Schema Information
 #
 # Table name: sessions_stats
@@ -19,18 +20,18 @@
 #
 
 # Статистика по перерегистрации
-require "csv"
+require 'csv'
 
 module Sessions
   class Stat < ApplicationRecord
     prepend(StatOrganization) if Sessions.link?(:organization)
-    GROUPS_BY = [:count]
+    GROUPS_BY = [:count].freeze
 
     belongs_to :session
-    belongs_to :survey_field, class_name: "Sessions::SurveyField"
+    belongs_to :survey_field, class_name: 'Sessions::SurveyField'
     validates :session, :survey_field, :group_by, presence: true
 
-    scope :sorted, ->{ order('stats.weight asc') }
+    scope :sorted, -> { order('stats.weight asc') }
 
     serialize :cache, type: Array
 
@@ -44,13 +45,15 @@ module Sessions
     end
 
     def graph_data_for_count
-      if survey_field.kind == "scientometrics"
+      if survey_field.kind == 'scientometrics'
         survey_field.collection_values.each_with_index.map do |type, i|
-          [type, raw_survey_values.map { |value| value.value? ? value.value[i].to_i : 0}.sum]
+          [survey_field.option_label_for_answer(type), raw_survey_values.map do |value|
+            value.value? ? value.value[i].to_i : 0
+          end.sum]
         end
       else
-        survey_values.group_by{|v| v.to_s}.map { |k, v| [k, v.size] }.
-          sort_by(&:last).reverse
+        survey_values.group_by { |v| survey_field.option_label_for_answer(v) }
+                     .map { |k, v| [k, v.size] }.sort_by(&:last).reverse
       end
     end
 
@@ -66,10 +69,11 @@ module Sessions
 
     def raw_survey_values
       @raw_survey_values ||= begin
-                               user_survey_ids = UserSurvey.where(state: %i[submitted postdated])
-                                                           .where(session_id: session.id).pluck(:id)
-                               SurveyValue.where(user_survey_id: user_survey_ids, survey_field_id: survey_field_id).distinct
-                             end
+        user_survey_ids = UserSurvey.where(state: %i[submitted postdated])
+                                    .where(session_id: session.id).pluck(:id)
+        SurveyValue.where(user_survey_id: user_survey_ids,
+                          survey_field_id: survey_field_id).distinct
+      end
     end
 
     def title
@@ -77,7 +81,7 @@ module Sessions
     end
 
     def to_csv
-      CSV.generate(col_sep: ";") do |csv|
+      CSV.generate(col_sep: ';') do |csv|
         graph_data.each do |row|
           csv << row
         end

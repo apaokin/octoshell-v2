@@ -1,0 +1,7 @@
+li class="nav-item"
+  a class="nav-link" href="##{"survey-section-#{section.id}"}" = section.name
+  - children = section.children.ordered.to_a
+  - if children.any?
+    ul class="nav nav-pills flex-column nested-section-nav"
+      - children.each do |child|
+        = render "sessions/user_surveys/sidebar_section", section: child

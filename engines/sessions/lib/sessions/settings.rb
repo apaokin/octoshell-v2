@@ -7,6 +7,8 @@ module Sessions
     add_ability(:manage, :sessions, 'superadmins', 'experts')
     add_controller_ability(:manage, :sessions, 'admin/sessions',
                            'admin/surveys',
+                           'admin/survey_sections',
+                           'admin/survey_fields',
                            'admin/report_submit_denial_reasons',
                            'admin/projects')
 

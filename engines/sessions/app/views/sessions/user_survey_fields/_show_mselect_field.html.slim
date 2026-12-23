@@ -1,8 +1,7 @@
-- values = value ? value.value : []
-- values = values.select(&:present?)
+- values = value ? Array(value.value).select(&:present?) : []
 - if values.any?
   ul
     - values.each do |v|
-      li = v
+      li = field.option_label_for_answer(v)
 - else
   p #{t('.msg_no_data')}

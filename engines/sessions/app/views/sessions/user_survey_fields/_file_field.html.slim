@@ -1,0 +1,3 @@
+- if error.present?
+  div class="alert alert-danger" = error
+= file_field_tag "fields[#{field.id}]", class: "form-control"

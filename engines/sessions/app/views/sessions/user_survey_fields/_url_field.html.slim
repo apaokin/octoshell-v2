@@ -1,0 +1,4 @@
+- if error.present?
+  div class="alert alert-danger"
+    = error
+= url_field_tag "fields[#{field.id}]", value, class: "form-control", placeholder: field.field_setting('placeholder', 'https://…')

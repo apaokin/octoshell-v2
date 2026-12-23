@@ -100,16 +100,39 @@ ru:
         project_id: Проект
         state: Состояние
       sessions/survey_field:
+        allow_custom: Разрешить свой вариант
+        code: Код поля (BibTeX/API)
         collection: Значения списка
         entity: Сущность
         hint: Подсказка
         kind: Тип
         max_values: Максимальное кол-во значений
         name: Название
+        parent: Родительское поле
+        position: Позиция
         regexp: Регулярное выражение для проверки значений
         required: Обязательное
+        section: Раздел
+        semi_required: Полуобязательное
+        settings: Настройки
         strict_collection: Строгий список
+        url_prefix: Префикс URL
         weight: Вес
+      sessions/survey_field_option:
+        active: Активен
+        code: Код варианта
+        name: Название
+        name_en: Название варианта (EN)
+        name_ru: Название варианта (RU)
+        position: Позиция
+      sessions/survey_section:
+        code: Код раздела
+        description: Описание
+        name: Название
+        name_en: Название (EN)
+        name_ru: Название (RU)
+        parent: Родительский раздел
+        position: Позиция
       sessions/survey_field_value:
         value: Ответ
       sessions/user_survey:
@@ -145,7 +168,35 @@ ru:
   report_successfuly_assessed: Отчет успешно оценен
   reports_draft_saved: Черновик отчета сохранен
   sessions:
+    survey_attachment:
+      too_big: Файл больше допустимого размера (%{size} МБ)
+    survey_field:
+      cards_depth_limit: Карточки нельзя вкладывать друг в друга
+      code_required_for_child: Код поля обязателен для поля карточки
+      link_service_required: Выберите сервис ссылок
+      invalid_json: Некорректный JSON
+      must_be_card_child: Поле можно добавить только внутрь карточки
+      parent_must_be_card: Родительское поле должно быть карточкой
+      parent_must_belong_to_survey: Родительское поле принадлежит другому опроснику
+      ranking_system_required: Выберите систему рейтингов
+      required_and_semi_required: Поле не может быть одновременно обязательным и полуобязательным
+      section_must_belong_to_survey: Раздел принадлежит другому опроснику
+    survey_item:
+      max_items: 'Можно добавить не более %{count} элементов'
+    survey_item_value:
+      invalid_link: 'Некорректная ссылка для поля «%{name}»'
+      invalid_ranking: 'Некорректный рейтинг для поля «%{name}»'
+      invalid_value: 'Недопустимое значение поля «%{name}»'
+      non_negative: 'Значение поля «%{name}» должно быть больше или равно нулю'
+      regexp: 'Не соблюдён формат поля «%{name}»'
+      required_field: 'Не заполнено обязательное поле «%{name}»'
+      required_file: 'Не загружен обязательный файл для поля «%{name}»'
     admin:
+      survey_sections:
+        edit:
+          title: Редактирование раздела
+        new:
+          title: Создание раздела
       projects:
         show_projects:
           activated_after: Активирован после
@@ -303,14 +354,27 @@ ru:
         edit:
           title: Редактировать поле для опросника
         form:
+          add_option: Добавить вариант
+          allow_custom_help: Разрешить пользователю вводить свой вариант
+          code_help: 'Код поля (BibTeX/API), например author, title, year'
+          condition_help: 'Условие показа/активности в JSON: {"код_поля": ["значение"]}. Для вложенных полей — коды соседних полей карточки.'
+          conditional_required_help: Обязательное только при активном условии
+          required_when_help: 'Обязательное при значении другого поля (JSON): {"код_поля": ["значение"]}'
+          wide_help: Широкое поле карточки (на всю ширину строки)
           collection_help: >-
             Только для Радио, Списков и Наукометрии. Для поддержки нескольких языков
             введите каждое значение списка в формате: %{locales}
-          max_values_help: Только для Множественного и Пользовательского списков
+          max_values_help: Только для Множественного, Пользовательского списков и карточек
+          option_code: Код варианта
+          option_name_en: Название варианта (EN)
+          option_name_ru: Название варианта (RU)
+          options: Варианты ответа
+          ranking_options_help: Для поля «Рейтинг» варианты ответа задают позиции рейтинга (например, Q1–Q4).
           regexp_help: >-
             Тестировать регекспы можно здесь: http://rubular.com/ В качестве ruby
             version выбирать 1.9.3
           strict_collection_help: Не позволяет сохранять значения не из списка
+          url_prefix_help: Для поля «Ссылка на сервис» — префикс допустимого URL (например, https://istina.msu.ru/)
           weight_help: Чем больше значение, тем ниже в списке
         new:
           title: Новое поле для опросника
@@ -321,15 +385,38 @@ ru:
           title: Создание опросника
           use_survey_as_template: Взять за образец опросник
         show:
+          add_child_field: Добавить поле в карточку
+          add_link_field: Добавить ссылку на сервис
+          add_publication_block: Добавить блок публикаций
+          add_ranking_field: Добавить рейтинг
           back_to_session: Вернуться к перерегистрации
           compulsive: Обязательное
           delete_survey: Удалить опросник
           edit_name: Редактировать название
+          fields: Поля
           for_all_users: Для всех активных участников проекта
+          move_down: Вниз
+          move_up: Вверх
           new_field: Добавить поле
+          new_section: Добавить раздел
           no_fields: В опроснике еще нет полей.
+          no_sections: В опроснике еще нет разделов.
           only_for_project_owners: Только для руководителя проекта
+          preview: Предпросмотр
+          sections: Разделы
+          try_survey: Пройти опрос без сохранения
           weight: Вес
+        try:
+          back_to_survey: Вернуться к опросу
+          check_answers: Проверить ответы
+          notice: 'Это тренировочный проход: ответы и файлы не сохраняются в базе.'
+          title: 'Тренировочное заполнение опроса'
+        try_result:
+          result_notice: 'Ответы проверены. Результаты не сохранены в базе.'
+          title: 'Результат тренировочного заполнения'
+          to_admin_survey: К настройкам опроса
+          try_again: Пройти ещё раз
+        publication_block_created: Блок публикаций создан
       user_surveys:
         show:
           author: Автор
@@ -546,6 +633,31 @@ ru:
         open: Открыть
         session: Перерегистрация
     user_survey_fields:
+      bibtex_import:
+        block_title: 'Импорт статей из BibTeX (несколько записей)'
+        import: Импортировать BibTeX
+        import_single: Заполнить из BibTeX
+        item_file_label: 'Загрузите .bib-файл (или вставьте текст) для разбора в эту карточку:'
+        placeholder: Вставьте содержимое .bib или выберите файл
+        no_entries: Записи BibTeX не найдены
+        too_many_entries: 'Добавлено записей: %{count} (лимит поля достигнут)'
+        choose_entry: Выберите запись BibTeX
+        parse_error: Не удалось разобрать BibTeX
+      cards_field:
+        add_card: Добавить
+        remove_card: Удалить карточку
+        remove_item: Удалить элемент
+        sample: Здесь будет отображаться карточка добавляемого элемента
+      card_child_field:
+        add_value: Добавить значение
+        choose: Выберите значение
+        custom_value: Свой вариант
+        other: Другое
+        pdf_help: Загрузите PDF статьи (или другой документ с текстом статьи).
+        remove_file: Удалить файл
+      show_cards_field:
+        item: Элемент
+        msg_no_data: Нет данных
       mselect_field:
         user_value: Свой вариант
       show_field:
@@ -557,6 +669,18 @@ ru:
       uselect_field:
         msg_input_value: Введите значение
     user_surveys:
+      bibtex_preview:
+        field_not_found: Поле для импорта BibTeX не найдено
+      section_field_child:
+        required: Обязательный
+        semi_required: 'необязательное: если оставить пустым, при сохранении спросим, точно ли пропустить'
+      sections_form:
+        required: Обязательное
+        semi_required: 'необязательное: если оставить пустым, при сохранении спросим, точно ли пропустить'
+        unsectioned: Без раздела
+      sidebar:
+        no_sections: Разделы не заданы
+        title: Разделы анкеты
       index:
         session: Перерегистрация
         title: Список опросников
@@ -570,6 +694,9 @@ ru:
         complete: Пройти
         compulsive: Обязательный
         edit: Редактировать
+        save_anyway: Сохранить всё равно
+        semi_required_confirm: 'Не заполнены поля, которые желательно заполнить (их можно пропустить). Сохранить ответы без них?'
+        semi_required_warning: 'Не заполнены поля, которые желательно заполнить (их можно пропустить). Вы уверены, что хотите сохранить ответы без них?'
         submit: Отправить
       table:
         no_surveys: Нет опросников
@@ -582,9 +709,15 @@ ru:
     positions: Должность
   survey_field_kinds:
     aselect: Ассоциация
+    cards: Карточки (повторяемые элементы)
+    file: Файл
+    link: Ссылка на сервис
+    date: Дата
+    url: URL
     mselect: Множественный список
     number: Число
     radio: Радио
+    ranking: Рейтинг
     scientometrics: Наукометрия (числа)
     select: Список
     string: Короткий текст

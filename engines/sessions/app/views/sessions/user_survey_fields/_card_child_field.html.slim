@@ -1,0 +1,115 @@
+- name = "fields[#{card.id}][items][#{index}][values][#{child.id}]"
+- raw_value = value_record&.value
+- option_items = child.localized_option_items
+- selected_values = Array(raw_value).map(&:to_s).reject(&:blank?)
+div class="card-field #{'wide' if child.wide?} #{'conditional-field condition-inactive' if child.condition.present?}" data-child-code=child.code data-condition=child.condition.to_json data-conditional-required="#{child.conditional_required?}" data-semi-required="#{child.semi_required?}" data-existing-file=(child.file? && value_record&.attachment&.file&.present?)
+  label
+    = child.name
+    - if child.required?
+      span class="required-star" title=t("sessions.user_surveys.section_field_child.required") *
+    - if child.conditional_required?
+      span class="req conditional-star" *
+    - if child.semi_required?
+      small class="text-muted" = " (#{t('sessions.user_surveys.section_field_child.semi_required')})"
+  - case child.kind
+  - when "text"
+    = text_area_tag name, raw_value, class: "form-control", rows: 3,
+                    placeholder: child.field_setting('placeholder')
+  - when "string"
+    = text_field_tag name, raw_value, class: "form-control",
+                     placeholder: child.field_setting('placeholder')
+  - when "number"
+    = number_field_tag name, raw_value, class: "form-control", step: "any",
+                       placeholder: child.field_setting('placeholder')
+  - when "url"
+    = url_field_tag name, raw_value, class: "form-control",
+                    placeholder: child.field_setting('placeholder', 'https://…')
+  - when "date"
+    = date_field_tag name, raw_value, class: "form-control",
+                     placeholder: child.field_setting('placeholder')
+  - when "select"
+    - current = raw_value.to_s
+    - matched = option_items.any? { |item| item[:value].to_s == current || item[:label].to_s == current }
+    - custom_value = current.present? && !matched
+    select class="form-control allow-custom-select select2-custom" name=name
+      option value="" = t("sessions.user_survey_fields.card_child_field.choose")
+      - option_items.each do |item|
+        - is_selected = item[:value].to_s == current || item[:label].to_s == current
+        option value="#{item[:value]}" selected=is_selected = item[:label]
+      - if child.allow_custom?
+        option value="__custom__" selected=custom_value = t("sessions.user_survey_fields.card_child_field.other")
+    - if child.allow_custom?
+      = text_field_tag name, (custom_value ? raw_value : ""), class: "form-control allow-custom-input",
+                       placeholder: t("sessions.user_survey_fields.card_child_field.custom_value"),
+                       disabled: !custom_value
+  - when "radio"
+    - current = raw_value.to_s
+    - matched = option_items.any? { |item| item[:value].to_s == current || item[:label].to_s == current }
+    - option_items.each do |item|
+      label class="d-block"
+        - is_selected = item[:value].to_s == current || item[:label].to_s == current
+        = radio_button_tag name, item[:value], is_selected, class: "allow-custom-radio"
+        |  #{item[:label]}
+    - if child.allow_custom?
+      div
+        label class="d-block"
+          = radio_button_tag name, "__custom__", current.present? && !matched, class: "allow-custom-radio"
+          |  #{t("sessions.user_survey_fields.card_child_field.other")}
+        = text_field_tag name, (matched ? "" : raw_value), class: "form-control allow-custom-input",
+                         placeholder: t("sessions.user_survey_fields.card_child_field.custom_value"),
+                         disabled: matched || current.blank?
+  - when "mselect"
+    - option_values = option_items.map { |item| item[:value].to_s } + option_items.map { |item| item[:label].to_s }
+    - option_items.each do |item|
+      - checked = selected_values.include?(item[:value].to_s) || selected_values.include?(item[:label].to_s)
+      label class="checkbox"
+        = check_box_tag "#{name}[]", item[:value], checked
+        |  #{item[:label]}
+    - if child.allow_custom? || !child.strict_collection?
+      - custom_values = selected_values.reject { |v| option_values.include?(v) }
+      - custom_values = [""] if custom_values.empty?
+      div class="custom-values" data-input-name="#{name}[]"
+        - custom_values.each do |custom|
+          div class="custom-value-row"
+            = text_field_tag "#{name}[]", custom, class: "form-control"
+        button type="button" class="btn btn-default btn-sm add-custom-value"
+          = t("sessions.user_survey_fields.card_child_field.add_value")
+  - when "uselect"
+    - values = selected_values.presence || [""]
+    div class="custom-values" data-input-name="#{name}[]"
+      - values.each do |custom|
+        div class="custom-value-row"
+          = text_field_tag "#{name}[]", custom, class: "form-control"
+      button type="button" class="btn btn-default btn-sm add-custom-value"
+        = t("sessions.user_survey_fields.card_child_field.add_value")
+  - when "ranking"
+    - positions = child.active_options
+    - selected_id = value_record&.reference_id || value_record&.ranking_position&.id
+    select class="form-control select2-custom" name=name
+      option value="" = t("sessions.user_survey_fields.card_child_field.choose")
+      - positions.each do |position|
+        option value="#{position.id}" selected=(selected_id.to_s == position.id.to_s) = position.name
+  - when "link"
+    = text_field_tag name, raw_value, class: "form-control", placeholder: child.url_prefix
+    - if child.url_prefix.present? || child.regexp.present?
+      small class="help-block"
+        = [child.url_prefix, child.regexp].compact.join(' / ')
+  - when "file"
+    - attachment = value_record&.attachment
+    - if attachment&.file&.present?
+      div
+        = link_to (attachment.original_filename.presence || attachment.file.filename), attachment.file.url, target: "_blank"
+        - if local_assigns[:preview] == false && value_record&.persisted?
+          label class="checkbox"
+            = check_box_tag "fields[#{card.id}][items][#{index}][remove_file]", "1", false
+            |  #{t("sessions.user_survey_fields.card_child_field.remove_file")}
+    = file_field_tag name, class: "form-control",
+                     accept: ".pdf,.doc,.docx,.odt,.rtf,.txt",
+                     data: { max_file_size_mb: child.field_setting("max_file_size_mb", 20) }
+    small class="help-block" = t("sessions.user_survey_fields.card_child_field.pdf_help")
+  - else
+    = text_field_tag name, raw_value, class: "form-control"
+  - if value_record&.errors&.any?
+    div class="alert alert-danger" = value_record.errors.full_messages.to_sentence
+  - if child.hint.present?
+    span class="help-block" = child.hint
