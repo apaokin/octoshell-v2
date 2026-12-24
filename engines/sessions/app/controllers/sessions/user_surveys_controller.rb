@@ -29,11 +29,8 @@ module Sessions
 
     def update
       @survey = get_survey(params[:id])
-      response = Sessions::SurveyResponse.new(@survey, survey_fields, confirm_missing: confirm_missing?)
-      if response.missing_semi_required.any? && !confirm_missing?
-        @missing_semi_required = response.missing_semi_required
-        render :show
-      elsif response.save
+      response = Sessions::SurveyResponse.new(@survey, survey_fields)
+      if response.save
         @survey.save
         redirect_to @survey
       else
@@ -50,11 +47,8 @@ module Sessions
 
     def submit
       @survey = get_survey(params[:user_survey_id])
-      response = Sessions::SurveyResponse.new(@survey, survey_fields, confirm_missing: confirm_missing?)
-      if response.missing_semi_required.any? && !confirm_missing?
-        @missing_semi_required = response.missing_semi_required
-        render :show
-      elsif response.save
+      response = Sessions::SurveyResponse.new(@survey, survey_fields)
+      if response.save
         @survey.reload
         @survey.submit!
         @survey.save!
@@ -79,6 +73,20 @@ module Sessions
       render json: Sessions::BibtexPreview.new(field, text).to_h
     end
 
+    def doi_lookup
+      @survey = get_survey(params[:id])
+      field = @survey.survey.fields.roots.find_by(id: params[:field_id], kind: 'cards')
+      if field.nil?
+        render json: { error: 'field_not_found' }, status: :unprocessable_entity
+        return
+      end
+      render json: Sessions::DoiMetadata.new.lookup_for_field(field, params[:doi])
+    rescue Sessions::DoiMetadata::Error => e
+      render json: { error: e.code, provider: e.provider,
+                     provider_name: Sessions::DoiMetadata.provider_label(e.provider),
+                     retry_after: e.retry_after }, status: :unprocessable_entity
+    end
+
     private
 
     def get_survey(id)
@@ -87,10 +95,6 @@ module Sessions
 
     def survey_fields
       params[:fields] || {}
-    end
-
-    def confirm_missing?
-      params[:confirm_missing].to_s == '1'
     end
 
     def default_index_params

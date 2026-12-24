@@ -8,7 +8,6 @@ class AddSurveyHierarchyAndCards < ActiveRecord::Migration[8.0]
     add_column :sessions_survey_fields, :section_id, :integer
     add_column :sessions_survey_fields, :position, :integer, default: 0, null: false
     add_column :sessions_survey_fields, :code, :string
-    add_column :sessions_survey_fields, :semi_required, :boolean, default: false, null: false
     add_column :sessions_survey_fields, :allow_custom, :boolean, default: false, null: false
     add_column :sessions_survey_fields, :url_prefix, :string
     add_column :sessions_survey_fields, :settings, :jsonb, default: {}, null: false
@@ -98,7 +97,6 @@ class AddSurveyHierarchyAndCards < ActiveRecord::Migration[8.0]
     remove_column :sessions_survey_fields, :settings
     remove_column :sessions_survey_fields, :url_prefix
     remove_column :sessions_survey_fields, :allow_custom
-    remove_column :sessions_survey_fields, :semi_required
     remove_column :sessions_survey_fields, :code
     remove_column :sessions_survey_fields, :position
     remove_column :sessions_survey_fields, :section_id

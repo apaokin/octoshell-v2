@@ -364,6 +364,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_23_190000) do
     t.integer "cluster_id", null: false
     t.integer "value"
     t.integer "quota_kind_id"
+    t.integer "min_value"
+    t.integer "max_value"
+    t.text "description_ru"
+    t.text "description_en"
+    t.boolean "declarative", default: true, null: false
+    t.string "script_name"
     t.index ["cluster_id"], name: "index_core_cluster_quotas_on_cluster_id"
   end
 
@@ -728,6 +734,30 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_23_190000) do
     t.index ["request_id"], name: "index_core_request_fields_on_request_id"
   end
 
+  create_table "core_request_groups", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "cluster_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cluster_id"], name: "index_core_request_groups_on_cluster_id"
+    t.index ["project_id", "cluster_id"], name: "index_core_request_groups_on_project_id_and_cluster_id", unique: true
+    t.index ["project_id"], name: "index_core_request_groups_on_project_id"
+  end
+
+  create_table "core_request_messages", force: :cascade do |t|
+    t.bigint "request_group_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "request_id"
+    t.text "body", null: false
+    t.boolean "imported", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["request_group_id", "created_at"], name: "index_core_request_messages_on_request_group_id_and_created_at"
+    t.index ["request_group_id"], name: "index_core_request_messages_on_request_group_id"
+    t.index ["request_id"], name: "index_core_request_messages_on_request_id"
+    t.index ["user_id"], name: "index_core_request_messages_on_user_id"
+  end
+
   create_table "core_requests", id: :serial, force: :cascade do |t|
     t.integer "project_id", null: false
     t.integer "cluster_id", null: false
@@ -742,10 +772,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_23_190000) do
     t.text "comment"
     t.text "reason"
     t.integer "changed_by_id"
+    t.bigint "request_group_id", null: false
     t.index ["changed_by_id"], name: "index_core_requests_on_changed_by_id"
     t.index ["cluster_id"], name: "index_core_requests_on_cluster_id"
     t.index ["creator_id"], name: "index_core_requests_on_creator_id"
     t.index ["project_id"], name: "index_core_requests_on_project_id"
+    t.index ["request_group_id"], name: "index_core_requests_on_request_group_id"
   end
 
   create_table "core_research_areas", id: :serial, force: :cascade do |t|
@@ -1334,7 +1366,6 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_23_190000) do
     t.integer "section_id"
     t.integer "position", default: 0, null: false
     t.string "code"
-    t.boolean "semi_required", default: false, null: false
     t.boolean "allow_custom", default: false, null: false
     t.string "url_prefix"
     t.jsonb "settings", default: {}, null: false
@@ -1688,6 +1719,12 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_23_190000) do
   add_foreign_key "core_node_partitions", "core_partitions", column: "partition_id"
   add_foreign_key "core_node_states", "core_nodes", column: "node_id"
   add_foreign_key "core_nodes", "core_clusters", column: "cluster_id"
+  add_foreign_key "core_request_groups", "core_clusters", column: "cluster_id"
+  add_foreign_key "core_request_groups", "core_projects", column: "project_id"
+  add_foreign_key "core_request_messages", "core_request_groups", column: "request_group_id"
+  add_foreign_key "core_request_messages", "core_requests", column: "request_id"
+  add_foreign_key "core_request_messages", "users"
+  add_foreign_key "core_requests", "core_request_groups", column: "request_group_id"
   add_foreign_key "core_resource_users", "core_members", column: "member_id"
   add_foreign_key "core_snapshots", "core_clusters", column: "cluster_id"
   add_foreign_key "core_ssh_sessions", "core_clusters", column: "cluster_id"

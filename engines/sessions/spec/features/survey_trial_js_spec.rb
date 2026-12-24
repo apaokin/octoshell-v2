@@ -32,12 +32,14 @@ feature 'Survey trial mode for administrators', js: true do
       name_ru: 'Публикации', name_en: 'Publications', kind: 'cards', section: @section,
       code: 'publications_demo', settings: { 'bibtex_import' => true }
     )
+    card.children.create!(name_ru: 'Загрузка из BibTeX', name_en: 'Load from BibTeX',
+                          kind: 'bibtex', code: 'bibtex_import', position: 0)
     bibliography = card.children.create!(name_ru: 'Библиографическое описание', name_en: 'Bibliography',
-                                         kind: 'text', code: 'bibliography', wide: true)
-    card.children.create!(name_ru: 'Ссылка на ИСТИНу', name_en: 'ISTINA', kind: 'url',
-                          code: 'istina_url', wide: true)
+                                         kind: 'text', code: 'bibliography', wide: true, position: 1)
+    card.children.create!(name_ru: 'Ссылка на ИСТИНу', name_en: 'ISTINA', kind: 'link',
+                          code: 'istina_url', wide: true, position: 2)
     card.children.create!(name_ru: 'Файл статьи (PDF)', name_en: 'Article file', kind: 'file',
-                          code: 'article_file', required: true, wide: true)
+                          code: 'article_file', required: true, wide: true, position: 3)
     bibtex_path = Rails.root.join('Supercomputer-Lomonosov-2-Large-Scale-Deep-Monitoring-and-Fi.bib')
 
     visit sessions.try_admin_survey_path(@survey)
@@ -61,7 +63,9 @@ feature 'Survey trial mode for administrators', js: true do
 
     title = @card.children.find_by!(code: 'title')
     author = @card.children.find_by!(code: 'author')
-    file = @card.children.find_by!(code: 'file')
+    file = @card.children.find_by!(code: 'article_file')
+    istina = @card.children.find_by!(code: 'istina_url')
+    ack = @card.children.find_by!(code: 'acknowledgement_page')
 
     find('.bibtex-block-import .bibtex-text').set(
       "@article{trial, author={Иванов И.}, title={Пробная статья}, journal={Журнал}, year={2024}}"
@@ -71,14 +75,14 @@ feature 'Survey trial mode for administrators', js: true do
     within('.cards-items .card-item') do
       expect(find("[name*='[values][#{title.id}]']").value).to eq('Пробная статья')
       expect(find("[name*='[values][#{author.id}]']").value).to include('Иванов')
+      find("[name*='[values][#{istina.id}]']").set('https://istina.msu.ru/publications/1')
+      find("[name*='[values][#{ack.id}]']").set('5')
       find("input[type=file][name*='[values][#{file.id}]']").set(@tempfile.path)
     end
 
     user_surveys_count = Sessions::UserSurvey.count
     items_count = Sessions::SurveyItem.count
-    accept_confirm do
-      click_button 'Проверить ответы'
-    end
+    click_button 'Проверить ответы'
 
     expect(page).to have_content('Результаты не сохранены в базе')
     expect(page).to have_content('Пробная статья')

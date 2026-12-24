@@ -29,30 +29,39 @@ describe 'Survey hierarchy, cards and publications' do
     expect(field.option_label_for_answer('Да', :en)).to eq('Yes')
   end
 
-  it 'creates a publication preset with editable child fields and catalogs' do
+  it 'creates a publication preset with the required field order and options' do
     card = Sessions::PublicationPreset.new(survey).create!
 
     expect(card.kind).to eq('cards')
-    expect(card.children.pluck(:code)).to include('author', 'title', 'journal', 'file')
-    expect(card.children.detect { |c| c.code == 'file' }.required?).to be true
-    ranking = card.children.detect { |c| c.kind == 'ranking' }
-    link = card.children.detect { |c| c.kind == 'link' }
-    expect(ranking).to be_present
-    expect(ranking.options.map(&:code)).to include('q1', 'q2', 'q3', 'q4')
-    expect(link).to be_present
-    expect(link.url_prefix).to eq('https://istina.msu.ru/')
-    expect(card.children.detect { |c| c.code == 'publication_type' }.options.map(&:code)).to include('article')
+    expect(card.children.ordered.pluck(:code).first(16)).to eq(
+      %w[doi bibtex_import publication_type istina_url article_file acknowledgement_page
+         author title source year volume number pages publisher address url]
+    )
+    expect(card.children.ordered.pluck(:code).last(1)).to eq(%w[rankings])
+    expect(card.children.find_by!(code: 'publication_type').options.pluck(:code)).to eq(
+      %w[monograph journal_article collection_article]
+    )
+    required = %w[publication_type author istina_url article_file acknowledgement_page title source year]
+    expect(card.children.select(&:required?).map(&:code)).to match_array(required)
+    expect(card.children.find_by!(code: 'bibtex_import').kind).to eq('bibtex')
+    expect(card.children.find_by!(code: 'doi').kind).to eq('doi')
+    expect(card.children.find_by!(code: 'istina_url').regexp).to include('istina')
+    expect(card.children.find_by!(code: 'article_file').settings['allowed_extensions']).to eq(['pdf'])
+    expect(card.children.find_by!(code: 'rankings').kind).to eq('mselect')
+    expect(card.children.find_by!(code: 'rankings').options.pluck(:code)).to include('scopus', 'rinc', 'rinc_core', 'white_list')
   end
 
-  it 'saves a card item with a file, ranking, link and citation' do
+  it 'saves a card item with required fields and citation' do
     card = Sessions::PublicationPreset.new(survey).create!
+    type = card.children.find_by!(code: 'publication_type')
     author = card.children.find_by!(code: 'author')
     title = card.children.find_by!(code: 'title')
+    source = card.children.find_by!(code: 'source')
     year = card.children.find_by!(code: 'year')
-    file = card.children.find_by!(code: 'file')
-    ranking = card.children.find_by(kind: 'ranking')
-    link = card.children.find_by(kind: 'link')
-    position = ranking.options.first
+    istina = card.children.find_by!(code: 'istina_url')
+    ack = card.children.find_by!(code: 'acknowledgement_page')
+    file = card.children.find_by!(code: 'article_file')
+    ranking = card.children.find_by!(code: 'rankings')
 
     user_survey = Sessions::UserSurvey.create!(user: user, session: session, survey: survey, project: project,
                                                state: 'filling')
@@ -67,32 +76,33 @@ describe 'Survey hierarchy, cards and publications' do
         'items' => {
           '0' => {
             'values' => {
+              type.id.to_s => 'journal_article',
               author.id.to_s => 'Иванов И.И.',
               title.id.to_s => 'Тестовая статья',
+              source.id.to_s => 'Журнал',
               year.id.to_s => '2024',
-              ranking.id.to_s => position.id.to_s,
-              link.id.to_s => 'https://istina.msu.ru/publications/1',
+              istina.id.to_s => 'https://istina.msu.ru/publications/1',
+              ack.id.to_s => '5',
+              ranking.id.to_s => ['scopus'],
               file.id.to_s => upload
             }
           }
         }
       }
     }
-    service = Sessions::SurveyResponse.new(user_survey, fields)
-    expect(service.missing_semi_required).to be_present
-    expect(Sessions::SurveyResponse.new(user_survey, fields, confirm_missing: true).save).to be true
+    expect(Sessions::SurveyResponse.new(user_survey, fields).save).to be true
 
     item = user_survey.survey_items.reload.first
     expect(item.values.find_by!(survey_field_id: title.id).value).to eq('Тестовая статья')
-    file_value = item.values.find_by!(survey_field_id: file.id)
-    expect(file_value.attachment.file).to be_present
-    expect(item.values.find_by!(survey_field_id: ranking.id).reference).to eq(position)
-    expect(item.citation).to include('Иванов И.И.', 'Тестовая статья', '2024')
+    expect(item.values.find_by!(survey_field_id: file.id).attachment.file).to be_present
+    expect(item.values.find_by!(survey_field_id: ranking.id).value).to eq(['scopus'])
+    expect(item.values.find_by!(survey_field_id: type.id).value).to eq('journal_article')
+    expect(item.citation).to include('Иванов И.И.', 'Тестовая статья', 'Журнал', '2024')
   ensure
     temp&.close!
   end
 
-  it 'parses bibtex entries and maps them to card fields' do
+  it 'parses bibtex entries and maps them to source and publication type' do
     card = Sessions::PublicationPreset.new(survey).create!
     parser = Sessions::BibtexParser.new(<<~BIB)
       @article{ivanov2024,
@@ -115,8 +125,13 @@ describe 'Survey hierarchy, cards and publications' do
     expect(entries.size).to eq(2)
     mapper = Sessions::BibtexMapper.new(card)
     mapped = mapper.map(entries.first)
-    expect(mapped[card.children.find_by!(code: 'author').id]).to eq('Иванов, Иван')
-    expect(mapped[card.children.find_by!(code: 'journal').id]).to eq('Журнал')
+    expect(mapped[card.children.find_by!(code: 'author').id]).to include('Иванов')
+    expect(mapped[card.children.find_by!(code: 'source').id]).to eq('Журнал')
+    expect(mapped[card.children.find_by!(code: 'publication_type').id]).to eq('journal_article')
+
+    mapped_second = mapper.map(entries.second)
+    expect(mapped_second[card.children.find_by!(code: 'source').id]).to eq('Сборник')
+    expect(mapped_second[card.children.find_by!(code: 'publication_type').id]).to eq('collection_article')
   end
 
   it 'evaluates conditional fields and conditional requirements' do
@@ -188,56 +203,117 @@ describe 'Survey hierarchy, cards and publications' do
     expect(item.values.find_by(survey_field_id: quartile.id).value).to eq('Q1')
   end
 
-  it 'maps Zotero-style BibTeX into bibliography and istina_url fields' do
+  it 'maps Zotero-style BibTeX into legacy bibliography and istina_url fields' do
     card = survey.fields.create!(name_ru: 'Публикации', name_en: 'Publications', kind: 'cards')
     bibliography = card.children.create!(name_ru: 'Библиографическое описание', name_en: 'Bibliography',
                                          kind: 'text', code: 'bibliography')
     istina = card.children.create!(name_ru: 'Ссылка на ИСТИНу', name_en: 'ISTINA URL',
-                                   kind: 'url', code: 'istina_url')
+                                   kind: 'link', code: 'istina_url')
     publication_file = card.children.create!(name_ru: 'Файл статьи', name_en: 'Article file',
                                              kind: 'file', code: 'article_file')
     bibtex = <<~BIB
-      @article{Voevodin_2019, title={Supercomputer Lomonosov-2: Large Scale, Deep Monitoring and Fine Analytics for the User Community}, volume={6}, url={https://superfri.org/index.php/superfri/article/view/278}, DOI={10.14529/jsfi190201}, number={2}, journal={Supercomputing Frontiers and Innovations}, author={Voevodin, Vladimir V. and Antonov, Alexander S.}, year={2019}, month={Jun.}, pages={4–11} }
+      @article{Voevodin_2019, title={Supercomputer Lomonosov-2: Large Scale, Deep Monitoring and Fine Analytics for the User Community}, volume={6}, url={https://istina.msu.ru/publications/article/1/}, DOI={10.14529/jsfi190201}, number={2}, journal={Supercomputing Frontiers and Innovations}, author={Voevodin, Vladimir V. and Antonov, Alexander S.}, year={2019}, month={Jun.}, pages={4–11} }
     BIB
     parser = Sessions::BibtexParser.new(bibtex.dup.force_encoding(Encoding::BINARY))
     entry = parser.parse.first
     expect(entry).to be_present
     mapped = Sessions::BibtexMapper.new(card).map(entry)
     expect(mapped[bibliography.id]).to include('Supercomputer Lomonosov-2', 'Supercomputing Frontiers', '2019', '10.14529/jsfi190201')
-    expect(mapped[istina.id]).to eq('https://superfri.org/index.php/superfri/article/view/278')
+    expect(mapped[istina.id]).to eq('https://istina.msu.ru/publications/article/1/')
     expect(mapped[publication_file.id]).to be_nil
   end
 
-  it 'uses manual bibliography override when provided' do
+  it 'builds citations from source without missing issue, pages or publisher' do
     card = Sessions::PublicationPreset.new(survey).create!
     author = card.children.find_by!(code: 'author')
     title = card.children.find_by!(code: 'title')
+    source = card.children.find_by!(code: 'source')
     year = card.children.find_by!(code: 'year')
-    manual = card.children.find_by!(code: 'bibliography')
+    volume = card.children.find_by!(code: 'volume')
+    number = card.children.find_by!(code: 'number')
     user_survey = Sessions::UserSurvey.create!(user: user, session: session, survey: survey,
                                                project: project, state: 'filling')
     item = user_survey.survey_items.create!(field: card, position: 0)
     item.values.create!(field: author, value: 'Иванов И.И.')
-    item.values.create!(field: title, value: 'Статья')
+    item.values.create!(field: title, value: 'Название статьи')
     item.values.create!(field: year, value: '2024')
-    manual_value = item.values.create!(field: manual, value: 'Иванов И.И. Статья // Журнал. 2024.')
-    expect(Sessions::PublicationCitation.new(card, item.reload).generate).to eq(manual_value.value)
 
-    manual_value.update!(value: '')
-    generated = Sessions::PublicationCitation.new(card, item.reload).generate
-    expect(generated).to include('Иванов И.И.', 'Статья', '2024')
+    citation = Sessions::PublicationCitation.new(card, item.reload).generate
+    expect(citation).to include('Иванов И.И.', 'Название статьи', '2024')
+    expect(citation).not_to include('Т.', '№', 'С.', '//')
+
+    item.values.create!(field: source, value: 'Журнал')
+    item.values.create!(field: volume, value: '10')
+    citation = Sessions::PublicationCitation.new(card, item.reload).generate
+    expect(citation).to include('Название статьи // Журнал', 'Т. 10')
+    expect(citation).not_to include('№', 'С.')
+
+    item.values.find_by!(survey_field_id: volume.id).update!(value: '')
+    item.values.create!(field: number, value: '2')
+    citation = Sessions::PublicationCitation.new(card, item.reload).generate
+    expect(citation).to include('№ 2')
+    expect(citation).not_to include('Т.', ', №')
   end
 
-  it 'fills structured publication fields and leaves manual bibliography empty on BibTeX import' do
+  it 'validates required fields and allows optional fields to be empty' do
+    card = Sessions::PublicationPreset.new(survey).create!
+    user_survey = Sessions::UserSurvey.create!(user: user, session: session, survey: survey,
+                                               project: project, state: 'filling')
+    temp = Tempfile.new(['article', '.pdf'])
+    temp.write('%PDF-1.4 test')
+    temp.rewind
+    upload = Rack::Test::UploadedFile.new(temp.path, 'application/pdf')
+    values = {}
+    card.children.each { |child| values[child.id.to_s] = '' }
+    raws = { card.id.to_s => { 'present' => '1',
+                               'items' => { '0' => { 'values' => values } } } }
+    expect(Sessions::SurveyResponse.new(user_survey, raws).save).to be false
+    expect(user_survey.errors.full_messages.join).to include('Тип публикации', 'Ссылка на ИСТИНу',
+                                                             'Файл статьи', 'Страница со ссылкой',
+                                                             'Название работы', 'Издание (журнал / сборник)', 'Год')
+
+    required_values = {
+      card.children.find_by!(code: 'publication_type').id.to_s => 'monograph',
+      card.children.find_by!(code: 'author').id.to_s => 'Иванов И.И.',
+      card.children.find_by!(code: 'istina_url').id.to_s => 'https://istina.msu.ru/publications/1',
+      card.children.find_by!(code: 'article_file').id.to_s => upload,
+      card.children.find_by!(code: 'acknowledgement_page').id.to_s => '7',
+      card.children.find_by!(code: 'title').id.to_s => 'Монография',
+      card.children.find_by!(code: 'source').id.to_s => 'Издательство',
+      card.children.find_by!(code: 'year').id.to_s => '2025'
+    }
+    valid_raw = { card.id.to_s => { 'present' => '1',
+                                    'items' => { '0' => { 'values' => required_values } } } }
+    expect(Sessions::SurveyResponse.new(user_survey, valid_raw).save).to be true
+    item = user_survey.reload.survey_items.find_by!(survey_field_id: card.id)
+    expect(item.values.find_by(survey_field_id: card.children.find_by!(code: 'volume').id)&.value).to be_blank
+  ensure
+    temp&.close!
+  end
+
+  it 'uses legacy manual bibliography override when present' do
+    card = survey.fields.create!(name_ru: 'Статьи', name_en: 'Articles', kind: 'cards')
+    author = card.children.create!(name_ru: 'Автор', name_en: 'Author', kind: 'string', code: 'author')
+    manual = card.children.create!(name_ru: 'Описание', name_en: 'Manual', kind: 'text', code: 'bibliography')
+    user_survey = Sessions::UserSurvey.create!(user: user, session: session, survey: survey,
+                                               project: project, state: 'filling')
+    item = user_survey.survey_items.create!(field: card, position: 0)
+    item.values.create!(field: author, value: 'Иванов И.И.')
+    manual_value = item.values.create!(field: manual, value: 'Иванов И.И. Статья // Журнал. 2024.')
+    expect(Sessions::PublicationCitation.new(card, item.reload).generate).to eq(manual_value.value)
+  end
+
+  it 'fills structured publication fields on BibTeX import and maps source/type/istina' do
     card = Sessions::PublicationPreset.new(survey).create!
     parser = Sessions::BibtexParser.new(<<~BIB)
-      @article{Voevodin_2019, title={Supercomputer Lomonosov-2}, journal={Supercomputing Frontiers}, year={2019}, pages={4--11}, author={Voevodin, Vladimir V.}, DOI={10.14529/jsfi190201}}
+      @article{Voevodin_2019, title={Supercomputer Lomonosov-2}, journal={Supercomputing Frontiers}, year={2019}, pages={4--11}, author={Voevodin, Vladimir V.}, DOI={10.14529/jsfi190201}, url={https://superfri.org/x}}
     BIB
     mapped = Sessions::BibtexMapper.new(card).map(parser.parse.first)
     expect(mapped[card.children.find_by!(code: 'author').id]).to include('Voevodin')
     expect(mapped[card.children.find_by!(code: 'title').id]).to eq('Supercomputer Lomonosov-2')
-    expect(mapped[card.children.find_by!(code: 'journal').id]).to eq('Supercomputing Frontiers')
-    expect(mapped[card.children.find_by!(code: 'bibliography').id]).to be_nil
+    expect(mapped[card.children.find_by!(code: 'source').id]).to eq('Supercomputing Frontiers')
+    expect(mapped[card.children.find_by!(code: 'publication_type').id]).to eq('journal_article')
+    expect(mapped[card.children.find_by!(code: 'istina_url').id]).to be_nil
   end
 
   it 'evaluates HTML-style multi-key and negated conditions' do

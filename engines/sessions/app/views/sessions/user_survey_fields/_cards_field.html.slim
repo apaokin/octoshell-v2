@@ -2,16 +2,20 @@
   p class="help-block" = field.field_setting('card_notice')
 - bibtex_url = local_assigns[:bibtex_preview_url]
 - bibtex_url ||= bibtex_preview_user_survey_path(user_survey) if user_survey && !user_survey.new_record?
-div class="survey-cards" id="survey-cards-#{field.id}" data-field-id=field.id data-max-values="#{field.max_values.to_i}" data-bibtex-url=bibtex_url data-msg-no-entries=t("sessions.user_survey_fields.bibtex_import.no_entries") data-msg-choose-entry=t("sessions.user_survey_fields.bibtex_import.choose_entry") data-msg-too-many=t("sessions.user_survey_fields.bibtex_import.too_many_entries", count: field.max_values.to_i) data-msg-parse-error=t("sessions.user_survey_fields.bibtex_import.parse_error")
+- doi_url = local_assigns[:doi_lookup_url]
+- doi_url ||= doi_lookup_user_survey_path(user_survey) if user_survey && !user_survey.new_record?
+div class="survey-cards" id="survey-cards-#{field.id}" data-field-id=field.id data-max-values="#{field.max_values.to_i}" data-bibtex-url=bibtex_url data-doi-url=doi_url data-msg-no-entries=t("sessions.user_survey_fields.bibtex_import.no_entries") data-msg-choose-entry=t("sessions.user_survey_fields.bibtex_import.choose_entry") data-msg-too-many=t("sessions.user_survey_fields.bibtex_import.too_many_entries", count: field.max_values.to_i) data-msg-parse-error=t("sessions.user_survey_fields.bibtex_import.parse_error") data-msg-doi-invalid=t("sessions.user_survey_fields.doi_lookup.invalid") data-msg-doi-error=t("sessions.user_survey_fields.doi_lookup.error") data-msg-doi-empty=t("sessions.user_survey_fields.doi_lookup.empty") data-msg-doi-loaded=t("sessions.user_survey_fields.doi_lookup.loaded", provider: "%{provider}") data-msg-doi-loading=t("sessions.user_survey_fields.doi_lookup.loading") data-msg-doi-rate-limited=t("sessions.user_survey_fields.doi_lookup.rate_limited", provider: "%{provider}")
   - if preview
     - items = items.presence || []
     - if items.empty?
-      = render "sessions/user_survey_fields/card_item", card: field, item: nil, index: 0, preview: true, sample: true
+      = render "sessions/user_survey_fields/card_item", card: field, item: nil, index: 0, preview: true, sample: true,
+               doi_lookup_url: doi_url, bibtex_preview_url: bibtex_url
     - else
       - items.each_with_index do |item, index|
-        = render "sessions/user_survey_fields/card_item", card: field, item: item, index: index, preview: true
+        = render "sessions/user_survey_fields/card_item", card: field, item: item, index: index, preview: true,
+                 doi_lookup_url: doi_url, bibtex_preview_url: bibtex_url
     button type="button" class="btn btn-default" disabled="disabled"
-      = t("sessions.user_survey_fields.cards_field.add_card")
+      = field.add_item_label
   - else
     = hidden_field_tag "fields[#{field.id}][present]", "1"
     - if user_survey && field.bibtex_import?
@@ -26,8 +30,10 @@ div class="survey-cards" id="survey-cards-#{field.id}" data-field-id=field.id da
                      class: "btn btn-default btn-sm bibtex-import-btn", data: { scope: "block" }
     div class="cards-items"
       - (items || []).each_with_index do |item, index|
-        = render "sessions/user_survey_fields/card_item", card: field, item: item, index: index, preview: false
+        = render "sessions/user_survey_fields/card_item", card: field, item: item, index: index, preview: false,
+                 doi_lookup_url: doi_url, bibtex_preview_url: bibtex_url
     button type="button" class="btn btn-default add-card" data-cards="survey-cards-#{field.id}" data-template="card-template-#{field.id}"
-      = t("sessions.user_survey_fields.cards_field.add_card")
+      = field.add_item_label
     template id="card-template-#{field.id}"
-      = render "sessions/user_survey_fields/card_item", card: field, item: nil, index: "__INDEX__", preview: false
+      = render "sessions/user_survey_fields/card_item", card: field, item: nil, index: "__INDEX__", preview: false,
+               doi_lookup_url: doi_url, bibtex_preview_url: bibtex_url

@@ -101,7 +101,9 @@ feature 'Survey cards and BibTeX in browser', js: true do
     card2 = @survey.fields.create!(name_ru: 'Отдельная статья', name_en: 'Single article',
                                    kind: 'cards', section: @section,
                                    settings: { 'bibtex_import' => true })
-    card2.children.create!(name_ru: 'Название', name_en: 'Title', kind: 'string', code: 'title')
+    card2.children.create!(name_ru: 'Загрузка из BibTeX', name_en: 'Load from BibTeX',
+                           kind: 'bibtex', code: 'bibtex_import', position: 0)
+    title2 = card2.children.create!(name_ru: 'Название', name_en: 'Title', kind: 'string', code: 'title', position: 1)
     visit sessions.user_survey_path(@user_survey)
     find(".survey-cards[data-field-id='#{card2.id}'] .add-card").click
     within(".survey-cards[data-field-id='#{card2.id}'] .cards-items .card-item") do
@@ -109,8 +111,8 @@ feature 'Survey cards and BibTeX in browser', js: true do
       accept_alert do
         find('.bibtex-inline .bibtex-import-btn').click
       end
-      find('.bibtex-inline .bibtex-entry-select').select('two')
-      expect(find("[name*='[values][#{card2.children.first.id}]']").value).to eq('Второй доклад')
+      find('.bibtex-entry-select').select('two')
+      expect(find("[name*='[values][#{title2.id}]']").value).to eq('Второй доклад')
       expect(find('.card-raw-bibtex', visible: :all).value).to include('@inproceedings')
     end
   end
@@ -205,6 +207,58 @@ feature 'Survey cards and BibTeX in browser', js: true do
     end
   end
 
+  scenario 'loads publication fields by DOI button into empty fields' do
+    card = @survey.fields.create!(name_ru: 'Статьи', name_en: 'Articles', kind: 'cards', section: @section)
+    doi_field = card.children.create!(name_ru: 'DOI', name_en: 'DOI', kind: 'doi', code: 'doi', position: 0)
+    title_field = card.children.create!(name_ru: 'Название', name_en: 'Title', kind: 'string', code: 'title', position: 1)
+    source_field = card.children.create!(name_ru: 'Издание', name_en: 'Source', kind: 'string', code: 'source', position: 2)
+
+    visit sessions.user_survey_path(@user_survey)
+    within(".survey-cards[data-field-id='#{card.id}']") do
+      click_button 'Добавить'
+    end
+    within(".survey-cards[data-field-id='#{card.id}'] .cards-items .card-item") do
+      find("input[name*='[values][#{doi_field.id}]']").set('10.1234/test')
+      page.execute_script("""
+        $.ajax = function(opts) {
+          var d = $.Deferred();
+          d.resolve({provider: 'crossref', provider_name: 'Crossref',
+                     values: #{ { doi_field.id.to_s => '10.1234/test',
+                                  title_field.id.to_s => 'Статья из DOI',
+                                  source_field.id.to_s => 'Журнал из DOI' }.to_json }});
+          return d.promise();
+        };
+      """)
+      find('.doi-lookup-btn').click
+      expect(find("input[name*='[values][#{title_field.id}]']").value).to eq('Статья из DOI')
+      expect(find("input[name*='[values][#{source_field.id}]']").value).to eq('Журнал из DOI')
+      expect(find('.doi-status').text).to include('Crossref')
+    end
+  end
+
+  scenario 'shows rate limit message when DOI services are exhausted' do
+    card = @survey.fields.create!(name_ru: 'Статьи', name_en: 'Articles', kind: 'cards', section: @section)
+    doi_field = card.children.create!(name_ru: 'DOI', name_en: 'DOI', kind: 'doi', code: 'doi', position: 0)
+    visit sessions.user_survey_path(@user_survey)
+    within(".survey-cards[data-field-id='#{card.id}']") do
+      click_button 'Добавить'
+    end
+    within(".survey-cards[data-field-id='#{card.id}'] .cards-items .card-item") do
+      find("input[name*='[values][#{doi_field.id}]']").set('10.1234/limited')
+      page.execute_script("""
+        $.ajax = function(opts) {
+          var d = $.Deferred();
+          d.reject({responseJSON: {error: 'rate_limited', provider: 'crossref,openalex,doi',
+                                   provider_name: 'Crossref, OpenAlex, DOI.org'}});
+          return d.promise();
+        };
+      """)
+      find('.doi-lookup-btn').click
+      expect(find('.doi-status').text).to include('Crossref, OpenAlex, DOI.org')
+      expect(find('.doi-status').text).to include('лимит')
+    end
+  end
+
   scenario 'keeps section navigation visible while scrolling' do
     20.times do |i|
       @survey.fields.create!(name_ru: "Вопрос #{i}", name_en: "Question #{i}",
@@ -274,21 +328,4 @@ feature 'Survey cards and BibTeX in browser', js: true do
     expect(item.values.find_by!(survey_field_id: quartile.id).value).to eq('Q1')
   end
 
-  scenario 'shows JS confirmation for empty semi-required fields' do
-    field = @survey.fields.create!(name_ru: 'Полуобязательное поле', name_en: 'Semi field',
-                                   kind: 'string', section: @section, semi_required: true)
-    visit sessions.user_survey_path(@user_survey)
-
-    dismiss_confirm do
-      click_button 'Отправить'
-    end
-    expect(@user_survey.reload.state).to eq('filling')
-
-    accept_confirm do
-      click_button 'Отправить'
-    end
-    expect(page).to have_content('Редактировать')
-    expect(@user_survey.reload.state).to eq('submitted')
-    expect(@user_survey.values.find_by(survey_field_id: field.id)).to be_present
-  end
 end

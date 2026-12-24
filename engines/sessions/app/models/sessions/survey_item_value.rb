@@ -21,6 +21,7 @@ module Sessions
     validate :number_validator
     validate :ranking_validator
     validate :link_validator
+    validate :doi_validator
 
     serialize :value
 
@@ -145,6 +146,14 @@ module Sessions
       errors.add(:base, I18n.t('sessions.survey_item_value.invalid_link', name: field.name)) unless valid
     rescue RegexpError
       errors.add(:base, I18n.t('sessions.survey_item_value.invalid_link', name: field.name))
+    end
+
+    def doi_validator
+      return if condition_inactive?
+      return unless field&.kind == 'doi' && value.present?
+
+      valid = value.to_s.match?(%r{\A(?:https?://(?:dx\.)?doi\.org/)?10\.\d{4,9}/\S+\z}i)
+      errors.add(:base, I18n.t('sessions.survey_item_value.invalid_doi', name: field.name)) unless valid
     end
   end
 end

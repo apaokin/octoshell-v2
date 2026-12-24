@@ -23,7 +23,6 @@
 #  section_id        :integer
 #  position          :integer          default(0), not null
 #  code              :string
-#  semi_required     :boolean          default(FALSE), not null
 #  allow_custom      :boolean          default(FALSE), not null
 #  ranking_system_id :integer
 #  link_service_id   :integer
@@ -40,7 +39,7 @@ module Sessions
     include ActionView::Helpers::JavaScriptHelper
     translates :name, :hint
 
-    KINDS = %i[radio select mselect uselect aselect string text number url date
+    KINDS = %i[radio select mselect uselect aselect string text number url date doi bibtex
                scientometrics string_scientometrics cards file ranking link].freeze
     KINDS_COLLECTION = Hash[KINDS.map do |kind|
       [I18n.t("survey_field_kinds.#{kind}"), kind]
@@ -79,7 +78,6 @@ module Sessions
     validates :code, uniqueness: { scope: %i[survey_id parent_id] }, allow_blank: true
     validate :parent_must_be_card
     validate :cards_depth_limit
-    validate :required_flags_are_exclusive
     validate :kind_specific_associations
     validate :parent_belongs_to_same_survey
     validate :section_belongs_to_same_survey
@@ -188,6 +186,18 @@ module Sessions
       kind == 'link'
     end
 
+    def doi?
+      kind == 'doi'
+    end
+
+    def bibtex?
+      kind == 'bibtex'
+    end
+
+    def action?
+      %w[bibtex].include?(kind)
+    end
+
     def condition
       value = settings.to_h['condition']
       value.is_a?(Hash) && value.present? ? value : nil
@@ -226,8 +236,32 @@ module Sessions
       settings.to_h[key].presence || default
     end
 
+    def card_title_label
+      localized_card_meta('card_title')
+    end
+
+    def card_one_label
+      localized_card_meta('card_one')
+    end
+
+    def add_item_label
+      one = card_one_label
+      return I18n.t('sessions.user_survey_fields.cards_field.add_default') if one.blank?
+
+      I18n.t('sessions.user_survey_fields.cards_field.add_named', item: one)
+    end
+
+    def remove_item_label
+      one = card_one_label
+      return I18n.t('sessions.user_survey_fields.cards_field.remove_default') if one.blank?
+
+      I18n.t('sessions.user_survey_fields.cards_field.remove_named', item: one)
+    end
+
     def bibtex_import?
-      settings.to_h['bibtex_import'].to_s == 'true' || settings.to_h['preset'] == 'publication'
+      return true if settings.to_h['bibtex_import'].to_s == 'true' || settings.to_h['preset'] == 'publication'
+
+      children.any?(&:bibtex?)
     end
 
     def condition_json
@@ -308,6 +342,11 @@ module Sessions
       Array(resolved)
     end
 
+    def localized_card_meta(key)
+      locale_key = "#{key}_#{I18n.locale}"
+      settings.to_h[locale_key].presence || settings.to_h[key].presence
+    end
+
     def reject_blank_option(attributes)
       names = [
         attributes['name_ru'], attributes['name_en'],
@@ -336,15 +375,9 @@ module Sessions
       errors.add(:parent, I18n.t('sessions.survey_field.cards_depth_limit'))
     end
 
-    def required_flags_are_exclusive
-      return unless required? && semi_required?
-
-      errors.add(:semi_required, I18n.t('sessions.survey_field.required_and_semi_required'))
-    end
-
     def kind_specific_associations
       errors.add(:code, I18n.t('sessions.survey_field.code_required_for_child')) if parent_id.present? && code.blank?
-      return unless %w[file ranking link].include?(kind) && parent_id.blank?
+      return unless %w[file ranking link doi bibtex].include?(kind) && parent_id.blank?
 
       errors.add(:parent, I18n.t('sessions.survey_field.must_be_card_child'))
     end

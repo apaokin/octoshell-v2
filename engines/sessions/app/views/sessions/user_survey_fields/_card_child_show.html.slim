@@ -3,8 +3,6 @@ div class="card-field #{'wide' if child.wide?}"
     = child.name
     - if child.required?
       span class="required-star" title=t("sessions.user_surveys.section_field_child.required") *
-    - if child.semi_required?
-      small class="text-muted" = " (#{t('sessions.user_surveys.section_field_child.semi_required')})"
   - value_record = local_assigns[:value_record]
   - value = value_record&.value
   - case child.kind
@@ -25,6 +23,13 @@ div class="card-field #{'wide' if child.wide?}"
       = link_to value, value, target: "_blank"
     - else
       span class="text-muted" —
+  - when "doi"
+    - if value.present?
+      = link_to value, "https://doi.org/#{value.to_s.sub(%r{\Ahttps?://(?:dx\.)?doi\.org/}i, '')}", target: "_blank"
+    - else
+      span class="text-muted" —
+  - when "bibtex"
+    span class="text-muted" —
   - else
     - if value.is_a?(Array)
       = value.reject(&:blank?).join(", ").presence || "—"

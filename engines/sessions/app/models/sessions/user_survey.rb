@@ -81,13 +81,13 @@ module Sessions
       user.block! unless user.closed? # TODO: block-close do blocked state
     end
 
-    def fill_values(fields, confirm_missing: true)
-      Sessions::SurveyResponse.new(self, fields, confirm_missing: confirm_missing).save
+    def fill_values(fields)
+      Sessions::SurveyResponse.new(self, fields).save
     end
 
-    def fill_values_and_submit(fields, confirm_missing: true)
+    def fill_values_and_submit(fields)
       transaction do
-        (fill_values(fields, confirm_missing: confirm_missing) && submit) || raise(ActiveRecord::Rollback)
+        (fill_values(fields) && submit) || raise(ActiveRecord::Rollback)
       end
     end
 

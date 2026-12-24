@@ -9,8 +9,6 @@ feature 'Survey hierarchy UI' do
     @survey = @session.surveys.create!(name_ru: 'Опрос', name_en: 'Survey')
     @section = @survey.sections.create!(name_ru: 'Раздел 1', name_en: 'Section 1')
     @field = @survey.fields.create!(name_ru: 'Вопрос', name_en: 'Question', kind: 'string', section: @section)
-    @semi_field = @survey.fields.create!(name_ru: 'Полуобязательный', name_en: 'Semi-required',
-                                         kind: 'string', section: @section, semi_required: true)
     @card = @survey.fields.create!(name_ru: 'Публикации', name_en: 'Publications', kind: 'cards', section: @section)
     @card.children.create!(name_ru: 'Название', name_en: 'Title', kind: 'string', code: 'title', required: true)
     @card.children.create!(name_ru: 'Файл', name_en: 'File', kind: 'file', code: 'file', required: true)
@@ -37,7 +35,6 @@ feature 'Survey hierarchy UI' do
     expect(page.body).to include('Публикации')
     expect(page.body).to include('Добавить')
     expect(page.body).to include("fields[#{@card.id}][items]")
-    expect(page.body).to include('если оставить пустым, при сохранении спросим')
     expect(page.body).to include('required-star')
   end
 
@@ -73,7 +70,6 @@ feature 'Survey hierarchy UI' do
     visit sessions.user_survey_path(user_survey)
     page.driver.submit :patch, sessions.user_survey_path(user_survey), {
       fields: {
-        @semi_field.id.to_s => 'заполнено',
         card.id.to_s => {
           present: '1',
           items: {
@@ -150,19 +146,4 @@ feature 'Survey hierarchy UI' do
     expect(page.body).to include('Иванов. Статья для админа')
   end
 
-  scenario 'server requires confirmation for empty semi-required fields' do
-    user_survey = Sessions::UserSurvey.create!(user: @user, session: @session, survey: @survey,
-                                               project: @project, state: 'filling')
-    sign_in(@user)
-    visit sessions.user_survey_path(user_survey)
-    page.driver.submit :patch, sessions.user_survey_path(user_survey),
-                       { fields: { @field.id.to_s => 'Ответ', @semi_field.id.to_s => '' } }
-    expect(page.body).to include('Не заполнены поля, которые желательно заполнить')
-    expect(user_survey.reload.values.find_by(survey_field_id: @semi_field.id)).to be_nil
-
-    page.driver.submit :patch, sessions.user_survey_path(user_survey),
-                       { fields: { @field.id.to_s => 'Ответ', @semi_field.id.to_s => '' },
-                         confirm_missing: '1' }
-    expect(user_survey.reload.values.find_by(survey_field_id: @field.id).value).to eq('Ответ')
-  end
 end

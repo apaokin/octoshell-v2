@@ -15,17 +15,16 @@ module Sessions
       return manual.to_s.squish if manual.present?
 
       template = template_for(values)
-      return default_template(values) if template.blank?
+      return build_citation(values) if template.blank?
 
-      result = template.gsub(PLACEHOLDER) { values[Regexp.last_match(1).downcase].to_s }
-      result.squish
+      cleanup_citation(template.gsub(PLACEHOLDER) { values[Regexp.last_match(1).downcase].to_s })
     end
 
     private
 
     def values_by_code
       @field.children.each_with_object({}) do |child, hash|
-        next if child.file?
+        next if child.file? || child.action?
 
         value = @item.values.detect { |v| v.survey_field_id == child.id }
         next unless value
@@ -65,21 +64,58 @@ module Sessions
       I18n.locale.to_s
     end
 
-    def default_template(values)
-      journal = values['journal'].presence || values['booktitle'].presence
-      parts = []
-      parts << [values['author'], '. '].compact.join if values['author'].present?
-      parts << values['title'].to_s if values['title'].present?
-      if journal.present?
-        parts << " // #{journal}"
-        parts << ". #{values['year']}" if values['year'].present?
-      elsif values['year'].present?
-        parts << ". #{values['year']}"
-      end
-      parts << ". Т. #{values['volume']}" if values['volume'].present?
-      parts << ", № #{values['number']}" if values['number'].present?
-      parts << ". С. #{values['pages']}" if values['pages'].present?
-      parts.join.squish
+    def build_citation(values)
+      journal = values['source'].presence || values['journal'].presence || values['booktitle'].presence || values['journaltitle'].presence
+      author = values['author'].to_s.strip
+      title = values['title'].to_s.strip
+      year = values['year'].to_s.strip
+      volume = values['volume'].to_s.strip
+      number = values['number'].to_s.strip
+      pages = values['pages'].to_s.strip
+      publisher = values['publisher'].to_s.strip
+      address = values['address'].to_s.strip
+      doi = values['doi'].to_s.strip
+      url = values['url'].to_s.strip
+
+      sentences = []
+      head = [author.present? ? (author.end_with?('.') ? author : "#{author}.") : nil, title.presence].compact.join(' ')
+      head = "#{head} // #{journal}" if journal.present? && head.present?
+      sentences << head if head.present?
+
+      details = []
+      details << year if year.present?
+      volume_and_number = if volume.present? && number.present?
+                            "Т. #{volume}, № #{number}"
+                          elsif volume.present?
+                            "Т. #{volume}"
+                          elsif number.present?
+                            "№ #{number}"
+                          end
+      details << volume_and_number if volume_and_number.present?
+      details << "С. #{pages}" if pages.present?
+      sentences << details.join('. ') if details.any?
+
+      publication = [address.presence, publisher.presence].compact.join(': ')
+      sentences << publication if publication.present?
+      sentences << "DOI: #{doi}" if doi.present?
+      sentences << url if url.present?
+      result = sentences.join('. ').squish
+      result = "#{result}." if result.present? && !result.end_with?('.')
+      result
+    end
+
+    def cleanup_citation(text)
+      result = text.to_s.squish
+      result.gsub!(/\s*\/\/\s*(?=[.,;]|$)/, '')
+      result.gsub!(/\bТ\.\s*(?=[.,;]|$)/, '')
+      result.gsub!(/,\s*№\s*(?=[.,;]|$)/, '')
+      result.gsub!(/\b№\s*(?=[.,;]|$)/, '')
+      result.gsub!(/\bС\.\s*(?=[.,;]|$)/, '')
+      result.gsub!(/\s+([.,;])/, '\1')
+      result.gsub!(/([.,;])(?:\s*\1)+/, '\1')
+      result.gsub!(/\.\s*\./, '.')
+      result.gsub!(/\s{2,}/, ' ')
+      result.strip
     end
   end
 end

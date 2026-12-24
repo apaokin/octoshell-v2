@@ -16,15 +16,7 @@ div class="page-header"
           div class="alert alert-danger"
             - @survey.errors.full_messages.each do |error|
               p = error
-        = bootstrap_form_for @survey, html: { multipart: true, id: "survey-form",
-                                              data: { semi_required_confirm: t('.semi_required_confirm') } } do |form|
-          - if @missing_semi_required.present?
-            div class="alert alert-warning semi-required-warning"
-              p = t('.semi_required_warning')
-              ul
-                - @missing_semi_required.each do |name|
-                  li = name
-              = button_tag t('.save_anyway'), type: "submit", name: "confirm_missing", value: "1", class: "btn btn-warning"
+        = bootstrap_form_for @survey, html: { multipart: true, id: "survey-form" } do |form|
           = render "sessions/user_surveys/sections_form", form: form, survey: @survey,
                    sections: sections, root_fields: root_fields, preview: false
           div class="form-actions btn-toolbar"

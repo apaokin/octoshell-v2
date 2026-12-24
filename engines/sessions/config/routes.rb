@@ -12,6 +12,7 @@ Sessions::Engine.routes.draw do
     patch :submit
     member do
       post :bibtex_preview
+      post :doi_lookup
     end
   end
 
@@ -60,6 +61,7 @@ Sessions::Engine.routes.draw do
         get :try
         post :try, action: :try_submit, as: :try_submit
         post :bibtex_preview
+        post :doi_lookup
       end
       post :create_publication_block, on: :member
     end

@@ -115,7 +115,7 @@ $ ->
     if $radios.length
       $radios.prop("disabled", $input.val().length > 0)
 
-  fillCardFromEntry = ($card, entry) ->
+  fillCardFromEntry = ($card, entry, onlyEmpty = false) ->
     if entry.raw_bibtex
       $card.find(".card-raw-bibtex").val(entry.raw_bibtex)
     $.each entry.values, (fieldId, value) ->
@@ -123,11 +123,19 @@ $ ->
       $inputs = $card.find('[name*="[values][' + fieldId + ']"]')
       $inputs.each (i, el) ->
         $el = $(el)
+        if onlyEmpty && !$el.hasClass("doi-input") && $.trim(String($el.val() || "")).length > 0
+          return
         if $el.is('[type=checkbox]')
+          if onlyEmpty && $card.find('[name*="[values][' + fieldId + ']"]:checked').length > 0
+            return
           $el.prop("checked", String($el.val()) == String(value) || _.isArray(value) && value.map(String).indexOf(String($el.val())) >= 0)
         else if $el.is('[type=radio]')
+          if onlyEmpty && $card.find('[name*="[values][' + fieldId + ']"]:checked').length > 0
+            return
           $el.prop("checked", String($el.val()) == String(value))
         else if $el.is('select')
+          if onlyEmpty && $el.val() && String($el.val()).length > 0
+            return
           found = false
           $el.find('option').each (j, option) ->
             if String($(option).val()) == String(value) || $(option).text().trim() == String(value)
@@ -139,6 +147,43 @@ $ ->
           $el.trigger("change")
         else if !$el.is('[type=file]')
           $el.val(value).trigger("input")
+
+  $(document).on "click", ".doi-lookup-btn", ->
+    $button = $(@)
+    $card = $button.closest(".card-item")
+    $cards = $card.closest(".survey-cards")
+    url = $cards.data("doi-url")
+    return false unless url
+    $status = $button.closest(".card-field").find(".doi-status")
+    doi = $.trim(String($card.find(".doi-input").val() || ""))
+    if doi.length == 0
+      $status.text($cards.data("msg-doi-empty"))
+      return false
+    $status.text($cards.data("msg-doi-loading"))
+    $.ajax
+      url: url
+      type: "POST"
+      data:
+        field_id: $cards.data("field-id")
+        doi: doi
+    .done (data) ->
+      values = data.values || {}
+      fillCardFromEntry($card, { values: values }, true)
+      updateConditions($card.closest("form"))
+      provider = data.provider_name || data.provider || "DOI"
+      $status.text(String($cards.data("msg-doi-loaded")).replace("%{provider}", provider))
+    .fail (xhr) ->
+      payload = xhr.responseJSON || {}
+      code = payload.error
+      if code == "rate_limited"
+        provider = payload.provider_name || payload.provider || "DOI"
+        message = String($cards.data("msg-doi-rate-limited")).replace("%{provider}", provider)
+      else if code == "invalid_doi"
+        message = $cards.data("msg-doi-invalid")
+      else
+        message = $cards.data("msg-doi-error")
+      $status.text(message)
+    false
 
   addCardFromTemplate = ($cards, entry) ->
     $container = $cards.find(".cards-items")
@@ -218,22 +263,6 @@ $ ->
     .fail ->
       alert($cards.data("msg-parse-error"))
     false
-
-  fieldIsBlank = ($wrapper) ->
-    return false if $wrapper.data("existing-file") == true
-    $inputs = $wrapper.find("input, select, textarea").filter ->
-      !$(this).is(":disabled") && !$(this).is("[type=hidden]")
-    return true if $inputs.length == 0
-    found = false
-    $inputs.each ->
-      $el = $(this)
-      if $el.is("[type=file]")
-        found = true if $el[0].files && $el[0].files.length > 0
-      else if $el.is("[type=checkbox]") || $el.is("[type=radio]")
-        found = true if $el.is(":checked")
-      else if $.trim($el.val() || "").length > 0
-        found = true
-    !found
 
   collectControlValues = ($wrapper) ->
     values = []
@@ -363,24 +392,3 @@ $ ->
     setTimeout positionSidebar, 100
 
   initStickySidebar()
-
-  $("#survey-form").on "submit", (event) ->
-    $form = $(@)
-    submitter = event.originalEvent && event.originalEvent.submitter
-    return if submitter && $(submitter).attr("name") == "confirm_missing"
-    return if $form.find(".confirm-missing-flag").length > 0
-    missing = []
-    $form.find(".survey-field[data-semi-required='true'], .card-field[data-semi-required='true']").each ->
-      $field = $(@)
-      if fieldIsBlank($field)
-        name = $.trim($field.find("label").first().text())
-        name = $.trim($field.find("h4").first().text()) if name.length == 0
-        name = name.replace(/^\*\s*/, "")
-        missing.push(name) if name.length > 0
-    if missing.length > 0
-      message = $form.data("semi-required-confirm") + "\n\n" + missing.join("\n")
-      if window.confirm(message)
-        $form.append($("<input type='hidden' class='confirm-missing-flag' name='confirm_missing' value='1' />"))
-      else
-        event.preventDefault()
-        false

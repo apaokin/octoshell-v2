@@ -63,7 +63,7 @@ module Sessions
       begin
         save_trial_record(@trial_survey)
         @trial_survey.fill_fields
-        response = Sessions::SurveyResponse.new(@trial_survey, params[:fields] || {}, confirm_missing: true)
+        response = Sessions::SurveyResponse.new(@trial_survey, params[:fields] || {})
         if response.save
           @trial_survey.reload
           prepare_trial_context
@@ -96,6 +96,20 @@ module Sessions
                params[:bibtex].to_s
              end
       render json: Sessions::BibtexPreview.new(field, text).to_h
+    end
+
+    def doi_lookup
+      @survey = Survey.find(params[:id])
+      field = @survey.fields.roots.find_by(id: params[:field_id], kind: 'cards')
+      if field.nil?
+        render json: { error: 'field_not_found' }, status: :unprocessable_entity
+        return
+      end
+      render json: Sessions::DoiMetadata.new.lookup_for_field(field, params[:doi])
+    rescue Sessions::DoiMetadata::Error => e
+      render json: { error: e.code, provider: e.provider,
+                     provider_name: Sessions::DoiMetadata.provider_label(e.provider),
+                     retry_after: e.retry_after }, status: :unprocessable_entity
     end
 
     def create_publication_block
@@ -132,6 +146,7 @@ module Sessions
       @sections = @survey.sections.ordered
       @root_fields = @survey.root_fields.includes(:options, children: [:options])
       @bibtex_preview_url = bibtex_preview_admin_survey_path(@survey)
+      @doi_lookup_url = doi_lookup_admin_survey_path(@survey)
     end
 
     def cleanup_trial_survey(user_survey)

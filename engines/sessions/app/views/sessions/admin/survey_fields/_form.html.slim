@@ -16,8 +16,6 @@
   = f.form_group do
     = f.check_box :required
   = f.form_group do
-    = f.check_box :semi_required
-  = f.form_group do
     = f.check_box :conditional_required_flag, help: t(".conditional_required_help")
   = f.text_area :condition_json, rows: 2, help: t(".condition_help")
   = f.text_area :required_when_json, rows: 2, help: t(".required_when_help")

@@ -1,6 +1,7 @@
 - sections.each do |section|
   = render "sessions/user_surveys/section_field_child", section: section, form: form, survey: survey,
-           root_fields: root_fields, preview: preview, bibtex_preview_url: local_assigns[:bibtex_preview_url]
+           root_fields: root_fields, preview: preview, bibtex_preview_url: local_assigns[:bibtex_preview_url],
+           doi_lookup_url: local_assigns[:doi_lookup_url]
 - unassigned = root_fields.select { |field| field.section_id.nil? }
 - if unassigned.any? || sections.empty?
   section class="survey-section" id="survey-section-unsectioned"
@@ -9,7 +10,7 @@
     - unassigned.each_with_index do |field, index|
       - value = survey&.value_for(field)
       - items = survey ? survey.items_for(field) : []
-      div class="survey-field #{'conditional-field condition-inactive' if field.condition.present? && !preview}" style="margin-bottom: 40px;" data-semi-required="#{field.semi_required?}" data-field-code=field.code data-condition=field.condition.to_json data-conditional-required="#{field.conditional_required?}"
+      div class="survey-field #{'conditional-field condition-inactive' if field.condition.present? && !preview}" style="margin-bottom: 40px;" data-field-code=field.code data-condition=field.condition.to_json data-conditional-required="#{field.conditional_required?}"
         h4
           - if sections.empty?
             = index.next
@@ -17,8 +18,6 @@
           - if field.required?
             span class="required-star" title=t('.required') *
           |  #{field.name}
-        - if field.semi_required?
-          small class="text-muted" = "(#{t('.semi_required')})"
         - if preview
           = render "sessions/user_survey_fields/show_field", field: field, value: value,
                    item: nil, items: items, user_survey: survey
@@ -27,4 +26,5 @@
             = render "sessions/user_survey_fields/field",
                      form: form, field: field, error: (value ? value.errors.full_messages.to_sentence : ''),
                      value: (value ? value.value : ''), user_survey: survey, items: items, preview: false,
-                     bibtex_preview_url: local_assigns[:bibtex_preview_url]
+                     bibtex_preview_url: local_assigns[:bibtex_preview_url],
+                     doi_lookup_url: local_assigns[:doi_lookup_url]

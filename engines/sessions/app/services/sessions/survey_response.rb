@@ -4,33 +4,15 @@ module Sessions
   class SurveyResponse
     include ActiveModel::Model
 
-    attr_reader :user_survey, :raw_fields, :confirm_missing
+    attr_reader :user_survey, :raw_fields
 
-    def initialize(user_survey, fields, confirm_missing: false)
+    def initialize(user_survey, fields)
       @user_survey = user_survey
       @raw_fields = normalize_params(fields)
-      @confirm_missing = confirm_missing
       user_survey.errors.clear
     end
 
-    def missing_semi_required
-      @missing_semi_required ||= begin
-        result = []
-        root_fields.each do |field|
-          if field.cards?
-            collect_card_missing(field, result) if field.condition_active?(legacy_lookup)
-          elsif field.semi_required? && field.condition_active?(legacy_lookup) &&
-                blank_field_value?(legacy_value_for(field))
-            result << field.name
-          end
-        end
-        result
-      end
-    end
-
     def save
-      return false if missing_semi_required.any? && !confirm_missing
-
       saved = false
       ActiveRecord::Base.transaction do
         clear_errors
@@ -141,36 +123,6 @@ module Sessions
       value.respond_to?(:original_filename) && value.original_filename.present?
     end
 
-    def collect_card_missing(card_field, result)
-      items = card_items_raw(card_field)
-      item_attrs_list = items.values
-      result << card_field.name if item_attrs_list.empty? && items.blank? && card_field.semi_required?
-      item_attrs_list.each_with_index do |attrs, index|
-        next if attrs['_destroy'].to_s.in?(%w[1 true])
-        next unless attrs.is_a?(Hash)
-
-        lookup = card_condition_lookup(attrs, card_field)
-        card_field.children.select(&:semi_required?).each do |child|
-          next unless child.condition_active?(lookup)
-
-          value = child_raw_value(attrs, child)
-          if child.file?
-            existing = existing_item_value(attrs['id'], child)
-            has_file = uploaded_file?(value) || (existing&.attachment&.file&.present? && attrs['remove_file'] != '1')
-            next if has_file
-          end
-          if value.nil? && attrs['id'].present?
-            value = existing_item_value(attrs['id'], child)&.value
-            next unless blank_field_value?(value)
-          end
-          result << "#{card_field.name} — #{child.name} (#{index + 1})" if blank_field_value?(value)
-        end
-      end
-      return unless card_field.semi_required? && items.empty?
-
-      result << card_field.name unless result.include?(card_field.name)
-    end
-
     def existing_item_value(item_id, field)
       return nil if item_id.blank?
 
@@ -180,7 +132,7 @@ module Sessions
 
     def card_condition_lookup(attrs, card_field)
       card_field.children.each_with_object({}) do |child, map|
-        next if child.code.blank? || child.file?
+        next if child.code.blank? || child.file? || child.action?
 
         raw = if attrs['values'].is_a?(Hash)
                 clean_answer(child_raw_value(attrs, child))
@@ -268,6 +220,8 @@ module Sessions
     def save_item_values(item, card_field, attrs)
       lookup = card_condition_lookup(attrs, card_field)
       card_field.children.each do |child|
+        next if child.action?
+
         active = child.condition_active?(lookup)
         required = child.effective_required?(active, lookup)
         raw = child_raw_value(attrs, child)

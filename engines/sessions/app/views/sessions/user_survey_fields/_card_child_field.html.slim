@@ -2,15 +2,13 @@
 - raw_value = value_record&.value
 - option_items = child.localized_option_items
 - selected_values = Array(raw_value).map(&:to_s).reject(&:blank?)
-div class="card-field #{'wide' if child.wide?} #{'conditional-field condition-inactive' if child.condition.present?}" data-child-code=child.code data-condition=child.condition.to_json data-conditional-required="#{child.conditional_required?}" data-semi-required="#{child.semi_required?}" data-existing-file=(child.file? && value_record&.attachment&.file&.present?)
+div class="card-field #{'wide' if child.wide?} #{'conditional-field condition-inactive' if child.condition.present?}" data-child-code=child.code data-condition=child.condition.to_json data-conditional-required="#{child.conditional_required?}" data-existing-file=(child.file? && value_record&.attachment&.file&.present?)
   label
     = child.name
     - if child.required?
       span class="required-star" title=t("sessions.user_surveys.section_field_child.required") *
     - if child.conditional_required?
       span class="req conditional-star" *
-    - if child.semi_required?
-      small class="text-muted" = " (#{t('sessions.user_surveys.section_field_child.semi_required')})"
   - case child.kind
   - when "text"
     = text_area_tag name, raw_value, class: "form-control", rows: 3,
@@ -24,6 +22,21 @@ div class="card-field #{'wide' if child.wide?} #{'conditional-field condition-in
   - when "url"
     = url_field_tag name, raw_value, class: "form-control",
                     placeholder: child.field_setting('placeholder', 'https://…')
+  - when "doi"
+    = text_field_tag name, raw_value, class: "form-control doi-input",
+                     placeholder: child.field_setting('placeholder', '10.xxxx/xxxxx')
+    button type="button" class="btn btn-default btn-sm doi-lookup-btn"
+      = t("sessions.user_survey_fields.doi_lookup.button")
+    span class="doi-status text-muted"
+  - when "bibtex"
+    div class="bibtex-inline"
+      label class="help-block" = t("sessions.user_survey_fields.bibtex_import.item_file_label")
+      = file_field_tag "bibtex_file_item", class: "bibtex-file", accept: ".bib,.bibtex,text/plain"
+      = text_area_tag "bibtex_text_item", "", class: "bibtex-text form-control", rows: 1,
+                      placeholder: t("sessions.user_survey_fields.bibtex_import.placeholder")
+      = button_tag t("sessions.user_survey_fields.bibtex_import.import_single"), type: "button",
+                   class: "btn btn-default btn-sm bibtex-import-btn", data: { scope: "item" }
+      span class="bibtex-status"
   - when "date"
     = date_field_tag name, raw_value, class: "form-control",
                      placeholder: child.field_setting('placeholder')
@@ -90,10 +103,10 @@ div class="card-field #{'wide' if child.wide?} #{'conditional-field condition-in
       - positions.each do |position|
         option value="#{position.id}" selected=(selected_id.to_s == position.id.to_s) = position.name
   - when "link"
-    = text_field_tag name, raw_value, class: "form-control", placeholder: child.url_prefix
-    - if child.url_prefix.present? || child.regexp.present?
-      small class="help-block"
-        = [child.url_prefix, child.regexp].compact.join(' / ')
+    - placeholder = child.url_prefix.presence || (child.code == 'istina_url' ? 'https://istina.msu.ru/...' : 'https://…')
+    = text_field_tag name, raw_value, class: "form-control", placeholder: placeholder
+    - if child.url_prefix.present?
+      small class="help-block" = t("sessions.user_survey_fields.card_child_field.link_prefix", prefix: child.url_prefix)
   - when "file"
     - attachment = value_record&.attachment
     - if attachment&.file&.present?
@@ -104,7 +117,7 @@ div class="card-field #{'wide' if child.wide?} #{'conditional-field condition-in
             = check_box_tag "fields[#{card.id}][items][#{index}][remove_file]", "1", false
             |  #{t("sessions.user_survey_fields.card_child_field.remove_file")}
     = file_field_tag name, class: "form-control",
-                     accept: ".pdf,.doc,.docx,.odt,.rtf,.txt",
+                     accept: ".pdf",
                      data: { max_file_size_mb: child.field_setting("max_file_size_mb", 20) }
     small class="help-block" = t("sessions.user_survey_fields.card_child_field.pdf_help")
   - else

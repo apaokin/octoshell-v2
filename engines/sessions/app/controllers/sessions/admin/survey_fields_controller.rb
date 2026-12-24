@@ -63,7 +63,7 @@ module Sessions
     def survey_field_params
       params.require(:survey_field).permit(
         *SurveyField.locale_columns(:name, :hint), :kind, :collection, :regexp, :max_values, :weight,
-        :required, :semi_required, :entity, :strict_collection, :allow_custom, :parent_id, :section_id,
+        :required, :entity, :strict_collection, :allow_custom, :parent_id, :section_id,
         :position, :code, :url_prefix, :wide, :condition_json, :required_when_json,
         :conditional_required_flag, settings: {},
                                        options_attributes: [:id, :code, *SurveyFieldOption.locale_columns(:name), :position, :active, :_destroy]

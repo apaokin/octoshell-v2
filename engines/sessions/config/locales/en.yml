@@ -114,7 +114,6 @@ en:
         regexp: Regular expression for checking values
         required: Required
         section: Section
-        semi_required: Semi-required
         settings: Settings
         strict_collection: Strict list
         url_prefix: URL prefix
@@ -173,19 +172,19 @@ en:
     survey_attachment:
       too_big: File exceeds the allowed size (%{size} MB)
     survey_field:
-      cards_depth_limit: Cards cannot be nested
-      code_required_for_child: Field code is required for a card field
+      cards_depth_limit: Composite blocks cannot be nested
+      code_required_for_child: Field code is required for a nested field
       link_service_required: Select a link service
       invalid_json: Invalid JSON
-      must_be_card_child: This field can only be added inside a card
-      parent_must_be_card: Parent field must be a card
+      must_be_card_child: This field can only be added inside a composite block
+      parent_must_be_card: Parent field must be a composite block
       parent_must_belong_to_survey: Parent field belongs to another survey
       ranking_system_required: Select a ranking system
-      required_and_semi_required: A field cannot be both required and semi-required
       section_must_belong_to_survey: Section belongs to another survey
     survey_item:
       max_items: 'You can add no more than %{count} items'
     survey_item_value:
+      invalid_doi: 'Invalid DOI for field "%{name}"'
       invalid_link: 'Invalid link for field "%{name}"'
       invalid_ranking: 'Invalid ranking for field "%{name}"'
       invalid_value: 'Invalid value for field "%{name}"'
@@ -348,14 +347,14 @@ en:
           add_option: Add option
           allow_custom_help: Allow users to enter a custom option
           code_help: 'Field code (BibTeX/API), e.g. author, title, year'
-          condition_help: 'Show/active condition in JSON: {"field_code": ["value"]}. For card children use sibling codes.'
+          condition_help: 'Show/active condition in JSON: {"field_code": ["value"]}. For nested fields use sibling codes.'
           conditional_required_help: Required only when the condition is active
           required_when_help: 'Required when another field has a value (JSON): {"field_code": ["value"]}'
-          wide_help: Wide card field (full row)
+          wide_help: Wide field of a composite block (full row)
           collection_help: >-
             Only for radio-buttons, lists and scientometrics. Fill in each value in
             "%{locales}" format to localize collection
-          max_values_help: Only for Multiple select, User Lists and cards
+          max_values_help: Only for Multiple select, User Lists and composite blocks
           option_code: Option code
           option_name_en: Option name (EN)
           option_name_ru: Option name (RU)
@@ -375,7 +374,7 @@ en:
           title: Survey creation
           use_survey_as_template: Use survey as template
         show:
-          add_child_field: Add card field
+          add_child_field: Add field to composite block
           add_link_field: Add service link
           add_publication_block: Add publications block
           add_ranking_field: Add ranking
@@ -635,24 +634,35 @@ en:
         block_title: 'Import articles from BibTeX (multiple entries)'
         import: Import BibTeX
         import_single: Fill from BibTeX
-        item_file_label: 'Upload a .bib file (or paste text) to parse into this card:'
+        item_file_label: 'Upload a .bib file (or paste text) to parse into this entry:'
         placeholder: Paste .bib content or choose a file
         no_entries: No BibTeX entries found
         too_many_entries: 'Entries added: %{count} (field limit reached)'
         choose_entry: Choose a BibTeX entry
         parse_error: Failed to parse BibTeX
       cards_field:
-        add_card: Add
-        remove_card: Remove card
+        add_default: Add entry
+        add_named: 'Add %{item}'
+        remove_default: Remove entry
+        remove_named: 'Remove %{item}'
         remove_item: Remove item
-        sample: A card preview will be displayed here
+        sample: A preview of the new entry will be displayed here
       card_child_field:
         add_value: Add value
         choose: Choose a value
         custom_value: Custom value
+        link_prefix: 'Allowed link prefix: %{prefix}'
         other: Other
         pdf_help: Upload the article PDF (or another document with the article text).
         remove_file: Remove file
+      doi_lookup:
+        button: Load by DOI
+        empty: Enter DOI
+        error: Failed to load data by DOI
+        invalid: Invalid DOI
+        loaded: 'Data loaded by DOI. Source: %{provider}'
+        loading: Loading…
+        rate_limited: 'The %{provider} service has reached its request limit. Please try again later.'
       show_cards_field:
         item: Item
         msg_no_data: No data
@@ -671,10 +681,8 @@ en:
         field_not_found: BibTeX import field not found
       section_field_child:
         required: Required
-        semi_required: 'optional: if left empty, we will ask on save whether to skip it'
       sections_form:
         required: Required
-        semi_required: 'optional: if left empty, we will ask on save whether to skip it'
         unsectioned: Without section
       sidebar:
         no_sections: No sections defined
@@ -692,9 +700,6 @@ en:
         complete: Pass
         compulsive: Required
         edit: Edit
-        save_anyway: Save anyway
-        semi_required_confirm: 'Some recommended fields are empty (you can skip them). Save answers without them?'
-        semi_required_warning: 'Some recommended fields are empty (you can skip them). Are you sure you want to save without them?'
         submit: Submit
       table:
         no_surveys: No surveys
@@ -707,10 +712,12 @@ en:
     positions: Position
   survey_field_kinds:
     aselect: Association
-    cards: Cards (repeating elements)
+    cards: Composite block (repeating elements)
     file: File
     link: Service link
     date: Date
+    doi: DOI
+    bibtex: Load from BibTeX
     url: URL
     mselect: Multiselect
     number: Number
